@@ -76,11 +76,9 @@
             <td>
                 <a href="{% url 'EditServices' id=records.id %}" class="btn btn-primary btn-sm">Edit</a>
                 
-                <a href="{% url 'DeleteServices' id=records.id %}" 
-                   class="btn btn-sm btn-danger"
-                   onclick="return confirm('Are you sure you want to delete this service?')">
+                <form method="post" action="{% url 'DeleteServices' id=records.id %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this service?')">
                    Delete
-                </a>
+                </button></form>
             </td>
 
         </tr>

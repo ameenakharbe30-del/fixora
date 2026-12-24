@@ -70,7 +70,7 @@
                                             <td>
                                                 
                                                 <a href="{% url 'AssignWorker' id=records.id %}" class="btn btn-success btn-sm">Assign</a>
-                                                <a href="{% url 'CancelRequest' id=records.id %}" class="btn btn-danger btn-sm">Cancel</a>
+                                                <form method="post" action="{% url 'CancelRequest' id=records.id %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm">Cancel</button></form>
                                             </td>
                                           
 

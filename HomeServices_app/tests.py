@@ -352,3 +352,76 @@ class StarterServicesAndHomepageTests(TestCase):
         self.assertEqual(booking.city, city)
         self.assertEqual(booking.city.name, "Bhiwandi")
         self.assertEqual(booking.status, "pending")
+
+
+class SecurityTests(TestCase):
+    def make_user(self, email="person@example.com"):
+        auth = User.objects.create_user(username=email, email=email, password="StrongPass123!")
+        profile = users.objects.create(admin=auth, is_verified=True)
+        return auth, profile
+
+    def test_regular_user_cannot_access_admin_pages_or_contacts(self):
+        auth, _ = self.make_user()
+        self.client.force_login(auth)
+        for name in ("manageusers", "manageworker", "ViewRequests", "view_contacts", "admmin_home"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 403, name)
+
+    def test_anonymous_cannot_access_contacts_or_edit_profile(self):
+        self.assertEqual(self.client.get(reverse("view_contacts")).status_code, 302)
+        self.assertEqual(self.client.get(reverse("edit_profile")).status_code, 302)
+
+    def test_state_changing_actions_require_post(self):
+        auth, profile = self.make_user()
+        admin = User.objects.create_superuser(username="admin@example.com", email="admin@example.com", password="StrongPass123!")
+        self.client.force_login(admin)
+        self.assertEqual(self.client.get(reverse("delete_user", args=[profile.id])).status_code, 405)
+        self.assertTrue(User.objects.filter(id=auth.id).exists())
+        self.assertEqual(self.client.get(reverse("logout")).status_code, 405)
+
+    def test_weak_password_is_rejected_at_registration(self):
+        response = self.client.post(reverse("user_registration"), {
+            "fullname": "Weak User", "email": "weak@example.com",
+            "contactnumber": "9999999999", "address": "Bhiwandi", "password": "12345678",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(email="weak@example.com").exists())
+
+    def test_user_cannot_cancel_another_users_booking(self):
+        owner, owner_profile = self.make_user("owner@example.com")
+        other, _ = self.make_user("other@example.com")
+        country = Country.objects.create(name="India")
+        state = State.objects.create(country=country, name="Maharashtra")
+        city = City.objects.create(state=state, name="Bhiwandi")
+        service = ServiceCatogarys.objects.create(Name="Plumbing", Description="Fix", price=299)
+        booking = ServiceRequests.objects.create(
+            user=owner_profile, Problem_Description="Leak", service=service,
+            Address="Addr", city=city, pin="421302", House_No="1",
+            landmark="", contact="9999999999",
+        )
+        self.client.force_login(other)
+        self.assertEqual(self.client.post(reverse("CancelRequest", args=[booking.id])).status_code, 404)
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, "pending")
+        self.client.force_login(owner)
+        self.client.post(reverse("CancelRequest", args=[booking.id]))
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, "cancelled")
+
+    def test_non_image_profile_upload_is_rejected(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        auth, profile = self.make_user()
+        self.client.force_login(auth)
+        upload = SimpleUploadedFile("evil.html", b"<script>alert(1)</script>", content_type="text/html")
+        response = self.client.post(reverse("edit_profile"), {
+            "first_name": "Person", "last_name": "", "email": auth.email,
+            "contact_number": "", "address": "", "profile_pic": upload,
+        })
+        self.assertEqual(response.status_code, 200)
+        profile.refresh_from_db()
+        self.assertFalse(profile.profile_pic)
+
+    def test_admin_site_registers_monitoring_models(self):
+        from django.contrib import admin
+        from .models import Contact, Feedback, Response, workers
+        for model in (users, workers, ServiceCatogarys, ServiceRequests, Response, Feedback, Contact, City):
+            self.assertIn(model, admin.site._registry)

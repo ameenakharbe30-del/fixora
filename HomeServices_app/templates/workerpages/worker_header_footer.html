@@ -177,7 +177,7 @@
                 </a>
                 <div class="user-menu dropdown-menu">
                     <a class="nav-link" href="{% url 'workerprofile' %}"><i class="fa fa-user"></i> My Profile</a>
-                    <a class="nav-link" href="{% url 'logout' %}"><i class="fa fa-power-off"></i> Logout</a>
+                    <form method="post" action="{% url 'logout' %}" style="display:inline">{% csrf_token %}<button type="submit" class="nav-link" style="background:none;border:0;cursor:pointer"><i class="fa fa-power-off"></i> Logout</button></form>
                 </div>
             </div>
         </div>

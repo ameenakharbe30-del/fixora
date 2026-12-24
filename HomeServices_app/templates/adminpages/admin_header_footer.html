@@ -438,7 +438,7 @@ body {
 
                             <!-- <a class="nav-link" href="#"><i class="fa fa -cog"></i>Settings</a> -->
 
-                            <a class="nav-link" href="{% url 'logout' %}"><i class="fa fa-power-off"></i>Logout</a>
+                            <form method="post" action="{% url 'logout' %}" style="display:inline">{% csrf_token %}<button type="submit" class="nav-link" style="background:none;border:0;cursor:pointer"><i class="fa fa-power-off"></i>Logout</button></form>
                         </div>
                     </div>
 

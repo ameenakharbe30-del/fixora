@@ -75,20 +75,19 @@
                                     <!-- ✅ Actions -->
     <td>
     <!-- VERIFY BUTTON -->
-    <a href="{% url 'verify_user' records.id %}" class="btn btn-primary btn-sm">
+    <form method="post" action="{% url 'verify_user' records.id %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">
         {% if records.is_verified %}Verified{% else %}Verify{% endif %}
-    </a>
+    </button></form>
 
     <!-- ACTIVATE / DEACTIVATE -->
-    <a href="{% url 'toggle_user' records.id %}" class="btn btn-success btn-sm">
+    <form method="post" action="{% url 'toggle_user' records.id %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-success btn-sm">
         {% if records.admin.is_active %}Deactivate{% else %}Activate{% endif %}
-    </a>
+    </button></form>
 
     <!-- DELETE -->
-    <a href="{% url 'delete_user' records.id %}" class="btn btn-danger btn-sm"
-       onclick="return confirm('Are you sure you want to delete this user?')">
+    <form method="post" action="{% url 'delete_user' records.id %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Are you sure you want to delete this user?')">
         Delete
-    </a>
+    </button></form>
 </td>
 
                                 </tr>

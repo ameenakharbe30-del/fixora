@@ -1,6 +1,6 @@
 asgiref==3.11.1
 dj-database-url==3.1.2
-Django==4.2.11
+Django==5.2.20
 gunicorn==25.1.0
 packaging==26.0
 pillow==12.1.1

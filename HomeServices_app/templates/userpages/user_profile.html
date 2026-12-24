@@ -102,7 +102,7 @@
           <a class="fx-action" href="{% url 'services' %}"><i class="fa fa-tools" aria-hidden="true"></i>Browse services</a>
           <a class="fx-action" href="{% url 'change_password' %}"><i class="fa fa-lock" aria-hidden="true"></i>Change password</a>
         </div>
-        <a class="fx-logout" href="{% url 'logout' %}"><i class="fa fa-sign-out-alt" aria-hidden="true"></i>Log out</a>
+        <form method="post" action="{% url 'logout' %}" style="display:inline">{% csrf_token %}<button type="submit" class="fx-logout" style="background:none;border:0;cursor:pointer"><i class="fa fa-sign-out-alt" aria-hidden="true"></i>Log out</button></form>
       </section>
     </div>
   </div>

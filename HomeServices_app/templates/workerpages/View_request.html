@@ -85,10 +85,10 @@
                                                 
                                                 {% else %}
                                                 
-                                               <a href="{% url 'acceptrequest'  action='accept' id=records.id %}" class="btn btn-primary btn-sm">Accept</a>
+                                               <form method="post" action="{% url 'acceptrequest'  action='accept' id=records.id %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">Accept</button></form>
                                                 {% endif %}
                                                 
-                                                <!-- <a href="{% url 'acceptrequest'  action='accept' id=records.id %}" class="btn btn-primary btn-sm">Mark Completed</a> -->
+                                                <!-- <form method="post" action="{% url 'acceptrequest'  action='accept' id=records.id %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">Mark Completed</button></form> -->
                                             </td>
 
                                         </tr>

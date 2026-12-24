@@ -96,8 +96,8 @@
             {% if records.status %}
                 <button class="btn btn-success btn-sm" disabled>Completed</button>
             {% else %}
-                <a href="{% url 'markcompleted' action='completed' id=records.id %}" class="btn btn-warning btn-sm">Mark Completed</a>
-                <a href="{% url 'reject' action='reject' id=records.id %}" class="btn btn-danger btn-sm">Reject</a>
+                <form method="post" action="{% url 'markcompleted' action='completed' id=records.id %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-warning btn-sm">Mark Completed</button></form>
+                <form method="post" action="{% url 'reject' action='reject' id=records.id %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm">Reject</button></form>
             {% endif %}
         </td>
     </tr>

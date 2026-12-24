@@ -90,23 +90,21 @@
         <span class="badge badge-success">Verified ✔️</span>
 
     {% elif records.aadhar_card %}
-        <a href="{% url 'verify_worker' 'active' records.id %}" 
-           class="btn btn-primary btn-sm"
-           onclick="return confirm('Have you checked Aadhaar?')">
+        <form method="post" action="{% url 'verify_worker' 'active' records.id %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm" onclick="return confirm('Have you checked Aadhaar?')">
             Verified
-        </a>
+        </button></form>
 
     {% else %}
         <span class="text-danger">No Aadhaar ❌</span>
     {% endif %}
 
                                         {% if records.avalability_status %}
-                                            <a href="{% url 'verify_worker' 'deactivate' records.id %}" class="btn btn-warning btn-sm">Deactivate</a>
+                                            <form method="post" action="{% url 'verify_worker' 'deactivate' records.id %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-warning btn-sm">Deactivate</button></form>
                                         {% else %}
-                                            <a href="{% url 'verify_worker' 'activate' records.id %}" class="btn btn-success btn-sm">Activate</a>
+                                            <form method="post" action="{% url 'verify_worker' 'activate' records.id %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-success btn-sm">Activate</button></form>
                                         {% endif %}
 
-                                        <a href="{% url 'verify_worker' 'delete' records.id %}" class="btn btn-danger btn-sm">Delete</a>
+                                        <form method="post" action="{% url 'verify_worker' 'delete' records.id %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm">Delete</button></form>
                                     </td>
 
                                 </tr>

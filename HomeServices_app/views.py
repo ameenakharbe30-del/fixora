@@ -11,7 +11,11 @@ from django.contrib.auth import authenticate, login, logout, update_session_auth
 from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
 from django.utils import timezone
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django.views.decorators.http import require_POST
 from django.contrib.auth.models import User
 from django.http import HttpResponseRedirect, HttpResponse
 from django.shortcuts import get_object_or_404, render, redirect
@@ -43,17 +47,84 @@ common_lib = Commenlib()
 
 logger = logging.getLogger(__name__)
 
+class AdminRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
+    def test_func(self):
+        return self.request.user.is_superuser
+    def handle_no_permission(self):
+        if self.request.user.is_authenticated:
+            return HttpResponse("Unauthorized", status=403)
+        return super().handle_no_permission()
+
+class WorkerRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
+    def test_func(self):
+        return workers.objects.filter(admin=self.request.user, acc_activation=True).exists()
+    def handle_no_permission(self):
+        if self.request.user.is_authenticated:
+            return HttpResponse("Unauthorized", status=403)
+        return super().handle_no_permission()
+
+class UserRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
+    def test_func(self):
+        return users.objects.filter(admin=self.request.user).exists()
+    def handle_no_permission(self):
+        if self.request.user.is_authenticated:
+            return HttpResponse("Unauthorized", status=403)
+        return super().handle_no_permission()
+
+def _password_error(password, user=None):
+    try:
+        validate_password(password, user=user)
+    except ValidationError as exc:
+        return " ".join(exc.messages)
+    return None
+
+def _upload_error(upload, *, allow_pdf=False):
+    """Reject oversized/non-image uploads (SVG/HTML can carry scripts)."""
+    if not upload:
+        return None
+    if upload.size > 5 * 1024 * 1024:
+        return "File is too large. Maximum size is 5 MB."
+    try:
+        upload.seek(0)
+        header = upload.read(8)
+        upload.seek(0)
+    except Exception:
+        return "Could not read the uploaded file."
+    if allow_pdf and header.startswith(b"%PDF-"):
+        return None
+    try:
+        from PIL import Image
+        with Image.open(upload) as image:
+            image.verify()
+            fmt = image.format
+    except Exception:
+        return "Please upload a valid JPG, PNG or WebP image" + (" or PDF." if allow_pdf else ".")
+    finally:
+        try:
+            upload.seek(0)
+        except Exception:
+            pass
+    if fmt not in {"JPEG", "PNG", "WEBP"}:
+        return "Please upload a valid JPG, PNG or WebP image" + (" or PDF." if allow_pdf else ".")
+    return None
+
 # Create your views here.
 class Login(View):
     def get(self, request):
         return render(request, 'login.html')
 
     def post(self,request):
-        username = request.POST['uname']
-        password = request.POST['psw']
+        username = (request.POST.get('uname') or '').strip()
+        password = request.POST.get('psw') or ''
         user = authenticate(username=username, password=password)
 
         if user is not None:
+            worker = workers.objects.filter(admin=user).first()
+            if worker is not None and not worker.acc_activation:
+                return render(request, 'login.html', {'error_msg': "Your worker account is pending admin approval."})
             login(request, user)
 
             # ✅ Admin
@@ -74,6 +145,7 @@ class Login(View):
         else:
             return render(request, 'login.html', {'error_msg': "Invalid credentials."})
 
+@require_POST
 def logout_view(request):
     logout(request)
     # return redirect('login')
@@ -169,6 +241,13 @@ class User_Register(View):
 
         if not email or not password:
             return render(request, "user_register.html", {"msg": "Email and password are required."})
+        try:
+            validate_email(email)
+        except ValidationError:
+            return render(request, "user_register.html", {"msg": "Please enter a valid email address."})
+        pw_error = _password_error(password, User(username=email, email=email, first_name=first_name, last_name=last_name))
+        if pw_error:
+            return render(request, "user_register.html", {"msg": pw_error})
 
         # Duplicate email: never crash with an IntegrityError.
         existing_user = (
@@ -236,8 +315,22 @@ class Worker_Register(View):
 
 
 
-        # user_type= 3
-        # Check if passwords match
+        email = (email or '').strip().lower()
+        if not email or not password:
+            return render(request, 'workers_registration.html', {'msg': "Email and password are required.", 'designations': ServiceCatogarys.objects.all()})
+        try:
+            validate_email(email)
+        except ValidationError:
+            return render(request, 'workers_registration.html', {'msg': "Please enter a valid email address.", 'designations': ServiceCatogarys.objects.all()})
+        if User.objects.filter(username__iexact=email).exists() or User.objects.filter(email__iexact=email).exists():
+            return render(request, 'workers_registration.html', {'msg': "An account with this email already exists. Please log in instead.", 'designations': ServiceCatogarys.objects.all()})
+        pw_error = _password_error(password, User(username=email, email=email, first_name=firstname or '', last_name=lastname or ''))
+        if pw_error:
+            return render(request, 'workers_registration.html', {'msg': pw_error, 'designations': ServiceCatogarys.objects.all()})
+        for upload, allow_pdf in ((profile_pic, False), (aadhar_card, True)):
+            error = _upload_error(upload, allow_pdf=allow_pdf)
+            if error:
+                return render(request, 'workers_registration.html', {'msg': error, 'designations': ServiceCatogarys.objects.all()})
         if password == cpassword:
             new_user = User.objects.create(
                 username=email,
@@ -394,10 +487,10 @@ class services(LoginRequiredMixin, View):
         return render(request,'userpages/service.html',context)
 
 
-class bookservice(LoginRequiredMixin, View):
+class bookservice(UserRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
     def get(self,request,id):
-        services = ServiceCatogarys.objects.get(id=id)
+        services = get_object_or_404(ServiceCatogarys, id=id)
         default_city = City.objects.filter(name__iexact='Bhiwandi').first()
         if default_city is None:
             country, _ = Country.objects.get_or_create(name='India')
@@ -418,10 +511,9 @@ class bookservice(LoginRequiredMixin, View):
         return render(request,'userpages/servicebook.html',context)
     def post(self,request,id):
         user_id = request.user.id
-        user=users.objects.get(admin=user_id)
-        print(user)
+        user=get_object_or_404(users, admin=user_id)
         problem_description = request.POST.get('Problem_Description')
-        service_id = ServiceCatogarys.objects.get(id=id)
+        service_id = get_object_or_404(ServiceCatogarys, id=id)
         # service_id = request.POST.get('service')
         address = request.POST.get('Address')
         city_id = request.POST.get('city')
@@ -441,7 +533,7 @@ class bookservice(LoginRequiredMixin, View):
             Problem_Description=problem_description,
             service=service_id,
             Address=address,
-            city_id=city_id,
+            city=get_object_or_404(City, id=city_id),
             pin=pin,
             House_No=house_no,
             landmark=landmark,
@@ -454,7 +546,7 @@ class bookservice(LoginRequiredMixin, View):
         messages.success(request, "Service booked successfully!")
         return redirect('index')
 
-class admmin_home(LoginRequiredMixin, View):
+class admmin_home(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
 
     def get(self,request):
@@ -476,7 +568,7 @@ class admmin_home(LoginRequiredMixin, View):
 
         
 
-class workers_home(LoginRequiredMixin, View):
+class workers_home(WorkerRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
 
     def get(self, request):
@@ -503,20 +595,20 @@ class workers_home(LoginRequiredMixin, View):
 
 
 
-class manageworker(LoginRequiredMixin, View):
+class manageworker(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
     def get(self,request):
         workers_records=workers.objects.all()
         context={'workers_records':workers_records}
         return render(request,'adminpages/Manage_Workers.html',context)
 
-class verify_worker(LoginRequiredMixin, View):
+class verify_worker(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
 
-    def get(self, request, action, id):
+    def post(self, request, action, id):
         worker = workers.objects.get(id=id)
 
-        if action == 'verify':
+        if action in ('verify', 'active'):
            if worker.aadhar_card:
                 worker.acc_activation = True
                 worker.save()
@@ -540,10 +632,10 @@ class verify_worker(LoginRequiredMixin, View):
     
 
 
-class manageusers(LoginRequiredMixin, View):
+class manageusers(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
 
-    def get(self, request):
+    def post(self, request):
         user_data = users.objects.filter(admin__is_staff=False)
 
         return render(request, 'adminpages/View_Users.html', {
@@ -551,20 +643,20 @@ class manageusers(LoginRequiredMixin, View):
         })
 
 
-class verify_user(LoginRequiredMixin, View):
+class verify_user(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
 
-    def get(self, request, id):
+    def post(self, request, id):
         user_obj = users.objects.get(id=id)
         user_obj.is_verified = True
         user_obj.save()
         return HttpResponseRedirect('/manageusers')
 
 
-class toggle_user_status(LoginRequiredMixin, View):
+class toggle_user_status(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
 
-    def get(self, request, id):
+    def post(self, request, id):
         user_obj = users.objects.get(id=id)
 
         if user_obj.admin.is_active:
@@ -576,10 +668,10 @@ class toggle_user_status(LoginRequiredMixin, View):
         return HttpResponseRedirect('/manageusers')
 
 
-class delete_user(LoginRequiredMixin, View):
+class delete_user(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
 
-    def get(self, request, id):
+    def post(self, request, id):
         user_obj = users.objects.get(id=id)
         user_obj.admin.delete()
         return HttpResponseRedirect('/manageusers')
@@ -587,9 +679,9 @@ class delete_user(LoginRequiredMixin, View):
 
 
 
-class AddCountry(LoginRequiredMixin, View):
+class AddCountry(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
-    def get(self, request):
+    def post(self, request):
         return render(request, 'country.html')
 
     def post(self, request):
@@ -597,7 +689,7 @@ class AddCountry(LoginRequiredMixin, View):
         Country.objects.create(name=country_name)
         return HttpResponseRedirect('/ManageCountry')
 
-class ManageCountry(LoginRequiredMixin, View):
+class ManageCountry(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
     def get(self,request):
         Country_record=Country.objects.all()
@@ -605,16 +697,16 @@ class ManageCountry(LoginRequiredMixin, View):
             'Country_record':Country_record
         }
         return render(request,'adminpages/Manage_Country.html',context)
-class DeleteCountry(LoginRequiredMixin, View):
+class DeleteCountry(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
-    def get(self,request,id):
+    def post(self,request,id):
         data=Country.objects.get(id=id)
         data.delete()
         return HttpResponseRedirect('/ManageCountry')
 
 
 
-class ManageState(LoginRequiredMixin, View):
+class ManageState(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
     def get(self,request):
         State_record=State.objects.all()
@@ -623,9 +715,9 @@ class ManageState(LoginRequiredMixin, View):
         }
         return render(request,'adminpages/ManageState.html',context)
 
-class AddState(LoginRequiredMixin, View):
+class AddState(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
-    def get(self, request):
+    def post(self, request):
         country_recorsd = Country.objects.all()
         return render(request, 'state.html', {'country_recorsd': country_recorsd})
 
@@ -639,14 +731,14 @@ class AddState(LoginRequiredMixin, View):
             country_records = State.objects.all()
             return render(request, 'state.html', {'form': form, 'country_records': country_records})
 
-class DeleteState(LoginRequiredMixin, View):
+class DeleteState(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
-    def get(self,request,id):
+    def post(self,request,id):
         data=State.objects.get(id=id)
         data.delete()
         return HttpResponseRedirect('/ManageState')
 
-class managecity(LoginRequiredMixin, View):
+class managecity(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
     def get(self,request):
         city_records=City.objects.all()
@@ -655,9 +747,9 @@ class managecity(LoginRequiredMixin, View):
         }
         return render(request,'adminpages/ManageCity.html',context)
     
-class AddCity(LoginRequiredMixin, View):
+class AddCity(AdminRequiredMixin, View):
 
-    def get(self, request):
+    def post(self, request):
         states = State.objects.all()
         return render(request, 'city.html', {'state_recorsd': states})
 
@@ -679,19 +771,19 @@ class AddCity(LoginRequiredMixin, View):
     
     
     
-class DeleteCity(LoginRequiredMixin, View):
+class DeleteCity(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
-    def get(self,request,id):
+    def post(self,request,id):
         data=City.objects.get(id=id)
         data.delete()
         return HttpResponseRedirect('/managecity')
 
 
 
-class AddServices(LoginRequiredMixin, View):
+class AddServices(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
 
-    def get(self, request):
+    def post(self, request):
         return render(request, 'adminpages/ServiceCatogry.html')
 
     def post(self, request):
@@ -699,6 +791,10 @@ class AddServices(LoginRequiredMixin, View):
         Description = request.POST.get('Description')
         img = request.FILES.get('img')
         price = request.POST.get('price')
+        error = _upload_error(img)
+        if error:
+            messages.error(request, error)
+            return render(request, 'adminpages/ServiceCatogry.html')
 
         ServiceCatogarys.objects.create(
             Name=Name,
@@ -711,7 +807,7 @@ class AddServices(LoginRequiredMixin, View):
 
 
 
-class ManageServices(LoginRequiredMixin, View):
+class ManageServices(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
     def get(self,request):
         service_records=ServiceCatogarys.objects.all()
@@ -723,9 +819,9 @@ class ManageServices(LoginRequiredMixin, View):
 
     
 
-class DeleteServices(LoginRequiredMixin, View):
+class DeleteServices(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
-    def get(self,request,id):
+    def post(self,request,id):
         data = ServiceCatogarys.objects.get(id=id)
         data.delete()
 
@@ -735,9 +831,9 @@ class DeleteServices(LoginRequiredMixin, View):
         }
         return render(request,'adminpages/Manage_Services.html',context)
     
-class EditServices(LoginRequiredMixin, View):
+class EditServices(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
-    def get(self, request, id):
+    def post(self, request, id):
         service = get_object_or_404(ServiceCatogarys, id=id)
         return render(request,'adminpages/ServiceCatogry.html',{'record':service})
     
@@ -746,6 +842,10 @@ class EditServices(LoginRequiredMixin, View):
         Name = request.POST.get('Name')
         Description = request.POST.get('Description')
         img = request.FILES.get('img')
+        error = _upload_error(img)
+        if error:
+            messages.error(request, error)
+            return render(request, 'adminpages/ServiceCatogry.html', {'record': service})
 
         # Update the service category fields
         service.Name = Name
@@ -758,10 +858,10 @@ class EditServices(LoginRequiredMixin, View):
 
 
     
-class feedback_form(LoginRequiredMixin, View):
+class feedback_form(UserRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
 
-    def get(self, request):
+    def post(self, request):
         current_user = request.user
         user_obj = users.objects.get(admin=current_user)
 
@@ -778,11 +878,22 @@ class feedback_form(LoginRequiredMixin, View):
         })
 
     def post(self,request):
-        rating = int(request.POST['rating'])
-        description = request.POST['description']
+        try:
+            rating = int(request.POST.get('rating'))
+        except (TypeError, ValueError):
+            rating = 0
+        description = (request.POST.get('description') or '').strip()
         user = request.user
-        employ_id = request.POST['employ']
-        employ = workers.objects.get(id=employ_id)
+        employ_id = request.POST.get('employ')
+        user_obj = get_object_or_404(users, admin=user)
+        employ = workers.objects.filter(
+            id=employ_id,
+            response__requests__user=user_obj,
+            response__status=True,
+        ).distinct().first()
+        if employ is None or not (1 <= rating <= 5) or not description:
+            messages.error(request, "Please choose a worker from your completed bookings and give a rating from 1 to 5.")
+            return redirect('feedback_form')
         date = datetime.now()
 
         Feedback.objects.create(
@@ -800,7 +911,7 @@ class feedback_form(LoginRequiredMixin, View):
     
     
 
-class viewfeedbacks(LoginRequiredMixin, View):
+class viewfeedbacks(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
     def get(self,request):
         feedback_records=Feedback.objects.all()
@@ -810,7 +921,7 @@ class viewfeedbacks(LoginRequiredMixin, View):
         return render(request,'adminpages/View_feedbacks.html',context)
     
 
-class ViewRequests(LoginRequiredMixin, View):
+class ViewRequests(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
     def get(self,request):
         request_records=ServiceRequests.objects.all()
@@ -821,7 +932,7 @@ class ViewRequests(LoginRequiredMixin, View):
 
 
 
-class ViewColleagues(LoginRequiredMixin, View):
+class ViewColleagues(WorkerRequiredMixin, View):
     def get(self,request):
 
         # 🔒 Only allow workers
@@ -841,14 +952,13 @@ class ViewColleagues(LoginRequiredMixin, View):
 
 
 
-class WorkerViewRequests(LoginRequiredMixin, View):
+class WorkerViewRequests(WorkerRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
-    def get(self, request):
+    def post(self, request):
         worker_id = request.user.id
         print("worker_id", worker_id)
         assigned_responses = Response.objects.filter(assigned_worker__admin__id=worker_id)
-        service_ids = [response.requests.service.id for response in assigned_responses]
-        request_records = ServiceRequests.objects.filter(service__id__in=service_ids)
+        request_records = ServiceRequests.objects.filter(response__in=assigned_responses).distinct()
 
         context = {
             'request_records': request_records,
@@ -857,17 +967,17 @@ class WorkerViewRequests(LoginRequiredMixin, View):
         return render(request, 'workerpages/View_request.html', context)
 
 
-class viewworkerfeedbacks(LoginRequiredMixin, View):
+class viewworkerfeedbacks(WorkerRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
     def get(self,request):
-        feedback_records=Feedback.objects.all()
+        feedback_records=Feedback.objects.filter(Employ__admin=request.user)
         context= {
             'feedback_records':feedback_records,
         }
         return render(request,'workerpages/View_feedbacks.html',context)
 
 
-class viewrequests(LoginRequiredMixin, View):
+class viewrequests(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
     def get(self,request):
         worker=request.user
@@ -878,10 +988,10 @@ class viewrequests(LoginRequiredMixin, View):
         }
         return render(request,'adminpages/View_request.html',context)
     
-class acceptrequest(LoginRequiredMixin, View):
+class acceptrequest(WorkerRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
-    def get(self,request,action,id):
-        request_records=ServiceRequests.objects.get(id=id)
+    def post(self,request,action,id):
+        request_records=get_object_or_404(ServiceRequests, id=id)
         
         if action == 'accept' and request_records.status == 'pending':
             ServiceRequests.objects.filter(id=id).update(status='assigned')
@@ -889,18 +999,20 @@ class acceptrequest(LoginRequiredMixin, View):
             # worker_id=User.objects.get(username=assigned_worker)
             userid = request.user.id
             worker_id=workers.objects.get(admin=userid) 
-            response=Response.objects.create(requests=request_records,assigned_worker=worker_id,status=False)
+            response, _ = Response.objects.get_or_create(requests=request_records, assigned_worker=worker_id, defaults={'status': False})
+            ServiceRequests.objects.filter(id=id).update(worker=worker_id)
             return HttpResponseRedirect('/WorkerViewRequests')
-        
         elif action == 'reject' and request_records.status == 'assigned':
-            ServiceRequests.objects.filter(id=id).update(status=False)
-            response=Response.objects.get(requests=request_records)
-            response.delete()
+            response=Response.objects.filter(requests=request_records, assigned_worker__admin=request.user).first()
+            if response is not None:
+                ServiceRequests.objects.filter(id=id).update(status='pending', worker=None)
+                response.delete()
 
 
             return HttpResponseRedirect('/WorkerViewRequests')
-        
-class viewresponse(LoginRequiredMixin, View):
+        return HttpResponseRedirect('/WorkerViewRequests')
+
+class viewresponse(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
     def get(self,request):
         Response_records=Response.objects.all()
@@ -909,7 +1021,7 @@ class viewresponse(LoginRequiredMixin, View):
         }
         return render(request,'adminpages/view_response.html',context)
     
-class workerviewresponse(LoginRequiredMixin, View):
+class workerviewresponse(WorkerRequiredMixin, View):
     def get(self,request):
         worker_id = request.user.id
 
@@ -924,8 +1036,8 @@ class workerviewresponse(LoginRequiredMixin, View):
 
 
 
-class WorkerCompletedTasks(LoginRequiredMixin, View):
-    def get(self, request):
+class WorkerCompletedTasks(WorkerRequiredMixin, View):
+    def post(self, request):
         worker_id = request.user.id
 
         completed_tasks = Response.objects.filter(
@@ -938,9 +1050,9 @@ class WorkerCompletedTasks(LoginRequiredMixin, View):
         })
 
 
-class Viewappointment_history(LoginRequiredMixin, View):
+class Viewappointment_history(UserRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
-    def get(self, request):
+    def post(self, request):
             # Get the logged-in user's ID
             user_id = request.user.id
 
@@ -973,24 +1085,22 @@ class Viewappointment_history(LoginRequiredMixin, View):
 
 class CancelRequest(LoginRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
-    def get(self,request,id):
+    def post(self,request,id):
         if request.user.is_superuser:
-            r_id=ServiceRequests.objects.get(id=id)
-            r_id.delete()
-            return HttpResponseRedirect('/ViewRequests')
-        
+            booking = get_object_or_404(ServiceRequests, id=id)
+            redirect_to = '/ViewRequests'
         else:
-            uid=request.user.id
-            # admin=User.object.get(admin=uid)
-            user=users.objects.get(admin=uid)
-            user_id=user.id
-            r_id=ServiceRequests.objects.get(Q(id=id) & Q(user=user_id))
-            r_id.delete()
-            return HttpResponseRedirect('/index')
+            booking = get_object_or_404(ServiceRequests, id=id, user__admin=request.user)
+            redirect_to = '/Viewappointment_history/'
+        if booking.status != 'completed':
+            booking.status = 'cancelled'
+            booking.save(update_fields=['status'])
+            messages.success(request, "Booking cancelled.")
+        return HttpResponseRedirect(redirect_to)
 
 
-class AssignWorker(LoginRequiredMixin, View):
-    def get(self, request, id):
+class AssignWorker(AdminRequiredMixin, View):
+    def post(self, request, id):
         # Fetch the specific service request
         req = get_object_or_404(ServiceRequests, id=id)
         
@@ -1007,27 +1117,25 @@ class AssignWorker(LoginRequiredMixin, View):
         # Get the selected worker id from POST data
         worker_id = request.POST.get('assigned_worker')
         req = get_object_or_404(ServiceRequests, id=id)
-        assigned_worker = get_object_or_404(workers, id=worker_id)
+        assigned_worker = get_object_or_404(workers, id=worker_id, acc_activation=True)
 
         # Update the ServiceRequest to mark it as assigned
         req.worker = assigned_worker 
         req.status = 'assigned'
         req.save()
 
-        # Create a Response entry
-        Response.objects.create(
+        Response.objects.update_or_create(
             requests=req,
-            assigned_worker=assigned_worker,
-            status=False
+            defaults={'assigned_worker': assigned_worker, 'status': False},
         )
 
         # Redirect to the view responses page
         return redirect('/viewresponse')
         
-class userprofile(LoginRequiredMixin, View):
+class userprofile(UserRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
 
-    def get(self, request):
+    def post(self, request):
         user = request.user
 
         data, created = users.objects.get_or_create(
@@ -1047,8 +1155,8 @@ class userprofile(LoginRequiredMixin, View):
         return render(request, 'userpages/user_profile.html', context)
     
 
-class admin_profile(LoginRequiredMixin, View):
-    def get(self, request):
+class admin_profile(AdminRequiredMixin, View):
+    def post(self, request):
         data, created = users.objects.get_or_create(
             admin=request.user,
             defaults={
@@ -1062,7 +1170,7 @@ class admin_profile(LoginRequiredMixin, View):
 
 
     
-class workerprofile(LoginRequiredMixin, View):
+class workerprofile(WorkerRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
     def get(self,request):
 
@@ -1074,12 +1182,12 @@ class workerprofile(LoginRequiredMixin, View):
         }
         return render(request,'workerpages/worker_profile.html',context)
 
-class markcompleted(LoginRequiredMixin, View):
+class markcompleted(WorkerRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
-    def get(self, request, action, id):
+    def post(self, request, action, id):
         try:
             if action == 'completed':
-                Response.objects.filter(id=id, status=False).update(status=True)
+                Response.objects.filter(id=id, status=False, assigned_worker__admin=request.user).update(status=True)
                 print("Response status updated successfully.")
             else:
                 print("Action not 'completed' or status is already True.")
@@ -1092,19 +1200,20 @@ class markcompleted(LoginRequiredMixin, View):
             print(f"An error occurred: {str(e)}")
             return HttpResponse(status=500)
 
-class reject(LoginRequiredMixin, View):
+class reject(WorkerRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
-    def get(self,request,action,id):
-        response_record = Response.objects.get(id=id)
+    def post(self,request,action,id):
+        response_record = get_object_or_404(Response, id=id, assigned_worker__admin=request.user)
         request_record = response_record.requests
         r_id=request_record.id
-        ServiceRequests.objects.filter(id=r_id).update(status=False)
+        ServiceRequests.objects.filter(id=r_id).update(status='pending', worker=None)
     
         response_record.delete()
         return HttpResponseRedirect('/WorkerpendingTask')
 
 
 
+@login_required(login_url='/')
 def edit_profile(request):
     user = request.user
 
@@ -1114,12 +1223,24 @@ def edit_profile(request):
         data = users.objects.create(admin=user)
 
     if request.method == "POST":
-        user.first_name = request.POST.get('first_name')
-        user.last_name = request.POST.get('last_name')
-        user.email = request.POST.get('email')
+        email = (request.POST.get('email') or '').strip().lower()
+        try:
+            validate_email(email)
+        except ValidationError:
+            messages.error(request, "Please enter a valid email address.")
+            return render(request, 'userpages/edit_profile.html', {'data': data})
+        if User.objects.filter(email__iexact=email).exclude(id=user.id).exists():
+            messages.error(request, "That email is already used by another account.")
+            return render(request, 'userpages/edit_profile.html', {'data': data})
+        error = _upload_error(request.FILES.get('profile_pic'))
+        if error:
+            messages.error(request, error)
+            return render(request, 'userpages/edit_profile.html', {'data': data})
+        user.first_name = (request.POST.get('first_name') or '').strip()
+        user.last_name = (request.POST.get('last_name') or '').strip()
+        user.email = email
         user.save()
 
-        print("POST DATA:", request.POST)  # DEBUG
 
         data.contact_number = request.POST.get('contact_number') or ""
         data.address = request.POST.get('address') or ""
@@ -1130,7 +1251,6 @@ def edit_profile(request):
 
         data.save()
 
-        print("SAVED:", data.contact_number, data.gender, data.address)  # DEBUG
 
         messages.success(request, "Profile updated successfully!")
         return redirect('userprofile')
@@ -1141,7 +1261,7 @@ def edit_profile(request):
 
 
 class ContactView(View):
-    def get(self, request):
+    def post(self, request):
         return render(request, 'userpages/contact.html')
 
     def post(self, request):
@@ -1150,28 +1270,33 @@ class ContactView(View):
         subject = request.POST.get('subject')
         message = request.POST.get('message')
 
-        Contact.objects.create(
-            name=name,
-            email=email,
-            subject=subject,
-            message=message
-        )
+        name = (name or '').strip()[:200]
+        email = (email or '').strip().lower()
+        subject = (subject or '').strip()[:300]
+        message = (message or '').strip()[:5000]
+        try:
+            validate_email(email)
+        except ValidationError:
+            return render(request, 'userpages/contact.html', {'msg': 'Please enter a valid email address.'})
+        if not name or not subject or not message:
+            return render(request, 'userpages/contact.html', {'msg': 'Please fill in all fields.'})
+        Contact.objects.create(name=name, email=email, subject=subject, message=message)
 
         return render(request, 'userpages/contact.html', {
             'msg': 'Message sent successfully'
         })
 
 
-class ViewContacts(View):
-    def get(self, request):
+class ViewContacts(AdminRequiredMixin, View):
+    def post(self, request):
         contacts = Contact.objects.all().order_by('-id')
         return render(request, 'adminpages/view_contacts.html', {'contacts': contacts})
 
     
 
 
-class AdminPendingRequests(LoginRequiredMixin, View):
-    def get(self, request):
+class AdminPendingRequests(AdminRequiredMixin, View):
+    def post(self, request):
         pending = Response.objects.filter(status=False)
         return render(request, 'adminpages/view_response.html', {
             'Response_records': pending
@@ -1179,8 +1304,8 @@ class AdminPendingRequests(LoginRequiredMixin, View):
     
 
 
-class AdminCompletedRequests(LoginRequiredMixin, View):
-    def get(self, request):
+class AdminCompletedRequests(AdminRequiredMixin, View):
+    def post(self, request):
         completed = Response.objects.filter(status=True)
         return render(request, 'adminpages/view_response.html', {
             'Response_records': completed
@@ -1189,13 +1314,17 @@ class AdminCompletedRequests(LoginRequiredMixin, View):
 
 
 
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django.views.decorators.http import require_POST
 
 from .forms import UserProfileForm
 
-class edit_admin_profile(LoginRequiredMixin, View):
+class edit_admin_profile(AdminRequiredMixin, View):
 
-    def get(self, request):
+    def post(self, request):
         profile, _ = users.objects.get_or_create(admin=request.user)
         return render(request, 'adminpages/edit_profile.html', {'data': profile})
 
@@ -1212,6 +1341,10 @@ class edit_admin_profile(LoginRequiredMixin, View):
         profile.gender = request.POST.get('gender')
         profile.address = request.POST.get('address')
 
+        error = _upload_error(request.FILES.get('profile_pic'))
+        if error:
+            messages.error(request, error)
+            return render(request, 'adminpages/edit_profile.html', {'data': profile})
         if request.FILES.get('profile_pic'):
             profile.profile_pic = request.FILES.get('profile_pic')
 
@@ -1243,7 +1376,10 @@ def change_password(request):
             messages.error(request, "New passwords do not match!")
             return redirect('change_password')
 
-        # 🔐 Set new password
+        pw_error = _password_error(new, user)
+        if pw_error:
+            messages.error(request, pw_error)
+            return redirect('change_password')
         user.set_password(new)
         user.save()
 
@@ -1261,7 +1397,7 @@ def change_password(request):
 
 
 
-class WorkerProfileView(LoginRequiredMixin, View):
+class WorkerProfileView(WorkerRequiredMixin, View):
     login_url = '/'
 
     def get(self, request):
@@ -1275,8 +1411,11 @@ class WorkerProfileView(LoginRequiredMixin, View):
         worker.contact_number = request.POST.get('contact_number', worker.contact_number)
         worker.address = request.POST.get('address', worker.address)
 
-        # profile_pic editable
         if 'profile_pic' in request.FILES:
+            error = _upload_error(request.FILES['profile_pic'])
+            if error:
+                messages.error(request, error)
+                return render(request, 'workerpages/worker_profile.html', {'data': worker})
             worker.profile_pic = request.FILES['profile_pic']
 
         # 🔒 Fields you want read-only will NOT be updated here

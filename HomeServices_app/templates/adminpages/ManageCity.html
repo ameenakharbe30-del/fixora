@@ -63,7 +63,7 @@
 
                                             <td>
                                                 
-                                                <a href="{% url 'DeleteCity' id=records.id %}" class="btn btn-sm btn-danger" id="delete">Delete</a>
+                                                <form method="post" action="{% url 'DeleteCity' id=records.id %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-danger">Delete</button></form>
                                             </td>
 
                                         </tr>
