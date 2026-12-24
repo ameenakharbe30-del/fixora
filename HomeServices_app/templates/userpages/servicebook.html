@@ -33,28 +33,28 @@
 
           <div class="fx-field">
             <label for="fxProblemDescription">Problem description</label>
-            <textarea id="fxProblemDescription" name="Problem_Description" placeholder="What needs fixing?"></textarea>
+            <textarea id="fxProblemDescription" name="Problem_Description" placeholder="What needs fixing?" required minlength="10" maxlength="1000">{{ form_data.Problem_Description }}</textarea>
           </div>
 
           <div class="fx-field-grid">
             <div class="fx-field">
               <label for="fxHouseNo">House / flat no.</label>
-              <input id="fxHouseNo" type="text" name="House_No" autocomplete="address-line2">
+              <input id="fxHouseNo" type="text" name="House_No" autocomplete="address-line2" required maxlength="20" value="{{ form_data.House_No }}">
             </div>
             <div class="fx-field">
               <label for="fxContact">Mobile number</label>
-              <input id="fxContact" type="tel" name="contact" autocomplete="tel" inputmode="tel">
+              <input id="fxContact" type="tel" name="contact" autocomplete="tel" inputmode="tel" required pattern="[6-9][0-9]{9}" maxlength="10" title="Enter a valid 10-digit mobile number" value="{{ form_data.contact }}">
             </div>
           </div>
 
           <div class="fx-field">
             <label for="fxAddress">Address</label>
-            <input id="fxAddress" type="text" name="Address" autocomplete="street-address">
+            <input id="fxAddress" type="text" name="Address" autocomplete="street-address" required minlength="10" maxlength="500" value="{{ form_data.Address }}">
           </div>
 
           <div class="fx-field">
             <label for="fxLandmark">Landmark <span>(optional)</span></label>
-            <input id="fxLandmark" type="text" name="landmark">
+            <input id="fxLandmark" type="text" name="landmark" maxlength="200" value="{{ form_data.landmark }}">
           </div>
 
           <div class="fx-field-grid">
@@ -68,7 +68,7 @@
             </div>
             <div class="fx-field">
               <label for="fxPincode">Pincode</label>
-              <input id="fxPincode" type="text" name="Pincode" autocomplete="postal-code" inputmode="numeric">
+              <input id="fxPincode" type="text" name="Pincode" autocomplete="postal-code" inputmode="numeric" required pattern="[0-9]{6}" maxlength="6" title="Enter a valid 6-digit pincode" value="{{ form_data.Pincode }}">
             </div>
           </div>
 

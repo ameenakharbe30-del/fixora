@@ -4,6 +4,7 @@ import secrets
 import email
 import os
 import random
+import re
 from urllib import request
 from django.db.models import Q
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
@@ -16,6 +17,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.core.cache import cache
 from django.views.decorators.http import require_POST
 from django.contrib.auth.models import User
 from django.http import HttpResponseRedirect, HttpResponse
@@ -114,6 +116,27 @@ def _upload_error(upload, *, allow_pdf=False):
         return "Please upload a valid JPG, PNG or WebP image" + (" or PDF." if allow_pdf else ".")
     return None
 
+
+def _client_ip(request):
+    if os.environ.get("TRUST_PROXY_HEADERS", "").lower() in {"1", "true", "yes"}:
+        forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+    return request.META.get("REMOTE_ADDR", "unknown")
+
+def _rate_limited(request, action, limit, window_seconds, identity=""):
+    """Small cache-based throttle; use Redis if Fixora scales to many instances."""
+    key = f"ratelimit:{action}:{_client_ip(request)}:{identity.lower()}"
+    try:
+        count = cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, timeout=window_seconds)
+        count = 1
+    return count > limit
+
+def _clear_rate_limit(request, action, identity=""):
+    cache.delete(f"ratelimit:{action}:{_client_ip(request)}:{identity.lower()}")
+
 # Create your views here.
 class Login(View):
     def get(self, request):
@@ -128,6 +151,8 @@ class Login(View):
 
     def post(self,request):
         username = (request.POST.get('uname') or '').strip()
+        if _rate_limited(request, 'login', 10, 15 * 60, username):
+            return render(request, 'login.html', {'error_msg': 'Too many login attempts. Please wait 15 minutes and try again.', 'next': request.POST.get('next', '')})
         password = request.POST.get('psw') or ''
         user = authenticate(username=username, password=password)
 
@@ -135,6 +160,7 @@ class Login(View):
             worker = workers.objects.filter(admin=user).first()
             if worker is not None and not worker.acc_activation:
                 return render(request, 'login.html', {'error_msg': "Your worker account is pending admin approval.", 'next': request.POST.get('next', '')})
+            _clear_rate_limit(request, 'login', username)
             login(request, user)
 
             # ✅ Admin
@@ -228,6 +254,8 @@ class User_Register(View):
         return render(request, "user_register.html")
 
     def post(self, request):
+        if _rate_limited(request, "register", 10, 60 * 60):
+            return render(request, "user_register.html", {"msg": "Too many registration attempts. Please try again later."})
         # One "Full name" field; split for Django's first/last name fields so
         # existing templates showing "first_name last_name" keep working.
         # Legacy firstname/lastname posts are still accepted.
@@ -450,7 +478,7 @@ class home(View):
     def get(self, request):
         # Fetch all services and feedbacks
         services = ServiceCatogarys.objects.all()
-        feedbacks = Feedback.objects.select_related('User').all()
+        feedbacks = Feedback.objects.select_related('User', 'Employ', 'Employ__admin').order_by('-Date', '-id')[:3]
 
         # Convert queryset to list for random sampling
         all_services = list(services)
@@ -483,10 +511,9 @@ class about(View):
 class services(View):
     def get(self,request):
         services = ServiceCatogarys.objects.all()
-        feedbacks = Feedback.objects.select_related('User').all()
+        feedbacks = Feedback.objects.select_related('User', 'Employ', 'Employ__admin').order_by('-Date', '-id')[:6]
         all_services = list(ServiceCatogarys.objects.all())  # Convert QuerySet to a list
          # Select 6 random services
-        print('services:', services)
         context = {
             'services': services,
             'feedbacks': feedbacks,
@@ -519,15 +546,55 @@ class bookservice(UserRequiredMixin, View):
     def post(self,request,id):
         user_id = request.user.id
         user=get_object_or_404(users, admin=user_id)
-        problem_description = request.POST.get('Problem_Description')
+        problem_description = (request.POST.get('Problem_Description') or '').strip()
         service_id = get_object_or_404(ServiceCatogarys, id=id)
-        # service_id = request.POST.get('service')
-        address = request.POST.get('Address')
+        address = (request.POST.get('Address') or '').strip()
         city_id = request.POST.get('city')
-        pin = request.POST.get('Pincode')
-        house_no = request.POST.get('House_No')
-        landmark = request.POST.get('landmark')
-        contact = request.POST.get('contact')
+        pin = (request.POST.get('Pincode') or '').strip()
+        house_no = (request.POST.get('House_No') or '').strip()
+        landmark = (request.POST.get('landmark') or '').strip()
+        contact = re.sub(r"[\s-]", "", (request.POST.get('contact') or '').strip())
+        if contact.startswith('+91'):
+            contact = contact[3:]
+        elif len(contact) == 12 and contact.startswith('91'):
+            contact = contact[2:]
+
+        errors = []
+        if len(problem_description) < 10:
+            errors.append('Please describe the problem in at least 10 characters.')
+        if not house_no:
+            errors.append('Please enter your house / flat number.')
+        if len(address) < 10:
+            errors.append('Please enter your full address.')
+        if not re.fullmatch(r'[6-9]\d{9}', contact):
+            errors.append('Please enter a valid 10-digit mobile number.')
+        if not re.fullmatch(r'\d{6}', pin):
+            errors.append('Please enter a valid 6-digit pincode.')
+        city = City.objects.filter(id=city_id).first() if str(city_id).isdigit() else None
+        if city is None:
+            errors.append('Please select a valid city.')
+        recent_bookings = ServiceRequests.objects.filter(
+            user=user, dateofrequest__gte=timezone.now() - timedelta(hours=1)
+        ).count()
+        if recent_bookings >= 5:
+            errors.append('Too many bookings in the last hour. Please try again later.')
+        if errors:
+            for error in errors:
+                messages.error(request, error)
+            cities = sorted(City.objects.all(), key=lambda c: c.name.lower())
+            return render(request, 'userpages/servicebook.html', {
+                'services': service_id,
+                'cities': cities,
+                'default_city_id': city.id if city else None,
+                'form_data': {
+                    'Problem_Description': problem_description,
+                    'House_No': house_no,
+                    'contact': contact,
+                    'Address': address,
+                    'landmark': landmark,
+                    'Pincode': pin,
+                },
+            })
   
          
 
@@ -540,7 +607,7 @@ class bookservice(UserRequiredMixin, View):
             Problem_Description=problem_description,
             service=service_id,
             Address=address,
-            city=get_object_or_404(City, id=city_id),
+            city=city,
             pin=pin,
             House_No=house_no,
             landmark=landmark,
@@ -1414,6 +1481,8 @@ class ContactView(View):
         return render(request, 'userpages/contact.html')
 
     def post(self, request):
+        if _rate_limited(request, 'contact', 5, 60 * 60):
+            return render(request, 'userpages/contact.html', {'msg': 'Too many messages. Please try again later.'})
         name = request.POST.get('name')
         email = request.POST.get('email')
         subject = request.POST.get('subject')
@@ -1468,6 +1537,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.core.cache import cache
 from django.views.decorators.http import require_POST
 
 from .forms import UserProfileForm

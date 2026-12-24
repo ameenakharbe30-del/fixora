@@ -507,6 +507,26 @@ class MyBookingsHistoryTests(TestCase):
         self.assertNotContains(history, "No bookings yet")
         self.assertNotContains(history, "No service updates yet")
 
+    def test_empty_or_invalid_booking_is_not_created(self):
+        auth, _ = self.make_user("invalid-booking@example.com")
+        self.client.force_login(auth)
+        url = reverse("bookservice", args=[self.service.id])
+
+        empty = self.client.post(url, {"city": str(self.city.id)})
+        self.assertEqual(empty.status_code, 200)
+        self.assertContains(empty, "Please describe the problem")
+        self.assertContains(empty, "valid 10-digit mobile")
+        self.assertEqual(ServiceRequests.objects.count(), 0)
+
+        invalid = self.client.post(url, {
+            "Problem_Description": "AC is not cooling", "House_No": "12",
+            "Address": "Test street, Bhiwandi", "contact": "12345",
+            "city": str(self.city.id), "Pincode": "4213", "landmark": "",
+        })
+        self.assertEqual(invalid.status_code, 200)
+        self.assertContains(invalid, "valid 6-digit pincode")
+        self.assertEqual(ServiceRequests.objects.count(), 0)
+
     def test_empty_state_only_when_no_bookings(self):
         auth, _ = self.make_user("empty@example.com")
         self.client.force_login(auth)
