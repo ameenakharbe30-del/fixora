@@ -15,20 +15,14 @@
 .fx-mini-service{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #edf2f0}.fx-mini-icon{width:46px;height:46px;border-radius:14px;background:var(--fx-soft);color:var(--fx-brand);display:grid;place-items:center;font-size:19px;flex:none}
 .fx-mini-service strong{display:block}.fx-mini-service span{color:var(--fx-muted);font-size:14px}.fx-mini-service>i{margin-left:auto;color:#9db8b2}
 .fx-hero-panel .fx-btn{width:100%;margin-top:20px}
-.fx-trust-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:-42px;position:relative;z-index:2}
-.fx-trust-card{background:#fff;border:1px solid var(--fx-line);border-radius:20px;padding:24px;box-shadow:0 16px 38px rgba(8,63,58,.09)}
-.fx-trust-card i{width:50px;height:50px;border-radius:15px;background:var(--fx-soft);color:var(--fx-brand);display:grid;place-items:center;font-size:21px;margin-bottom:16px}
-.fx-trust-card h3{font-size:18px;font-weight:900;margin:0 0 7px}.fx-trust-card p{color:var(--fx-muted);line-height:1.6;margin:0;font-size:15px}
-.fx-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.fx-step{background:#fff;border:1px solid var(--fx-line);border-radius:22px;padding:30px;position:relative}
-.fx-step-num{width:48px;height:48px;border-radius:50%;background:var(--fx-accent);color:#3a2700;display:grid;place-items:center;font-size:20px;font-weight:900;margin-bottom:20px}
+.fx-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.fx-step{background:#fff;border:1px solid var(--fx-line);border-radius:20px;padding:24px;position:relative}
+.fx-step-num{width:42px;height:42px;border-radius:50%;background:var(--fx-accent);color:#3a2700;display:grid;place-items:center;font-size:18px;font-weight:900;margin-bottom:14px}
 .fx-step h3{font-weight:900;font-size:21px;margin:0 0 9px}.fx-step p{color:var(--fx-muted);line-height:1.65;margin:0}
-.fx-why{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:54px;align-items:center}
-.fx-why-list{display:grid;grid-template-columns:1fr 1fr;gap:16px}.fx-why-item{background:#fff;border:1px solid var(--fx-line);border-radius:18px;padding:21px}.fx-why-item i{color:var(--fx-brand);font-size:23px;margin-bottom:13px}.fx-why-item h3{font-size:17px;font-weight:900;margin:0 0 6px}.fx-why-item p{color:var(--fx-muted);font-size:14px;line-height:1.6;margin:0}
-.fx-cta{background:linear-gradient(135deg,var(--fx-dark),var(--fx-brand));border-radius:28px;color:#fff;padding:48px;display:flex;align-items:center;justify-content:space-between;gap:28px;box-shadow:var(--fx-shadow)}
+.fx-cta{background:linear-gradient(135deg,var(--fx-dark),var(--fx-brand));border-radius:26px;color:#fff;padding:36px 40px;display:flex;align-items:center;justify-content:space-between;gap:28px;box-shadow:var(--fx-shadow)}
 .fx-cta h2{font-size:clamp(28px,4vw,40px);font-weight:900;letter-spacing:-.6px;margin:0 0 10px}.fx-cta p{color:#d7ece8;line-height:1.65;margin:0;max-width:650px}.fx-cta .fx-btn{flex:none}
 .fx-view-all{text-align:center;margin-top:34px}
-@media(max-width:991.98px){.fx-hero-inner{grid-template-columns:1fr;padding-top:62px}.fx-trust-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fx-why{grid-template-columns:1fr}}
-@media(max-width:680px){.fx-hero-inner{padding:42px 16px 68px;gap:32px}.fx-hero h1{font-size:40px;letter-spacing:-1px}.fx-hero-copy>p{font-size:17px}.fx-hero-actions{flex-direction:column}.fx-hero-actions .fx-btn{width:100%}.fx-chip{display:inline-flex;align-items:center;min-height:44px;padding:10px 15px}.fx-hero-panel{padding:22px;border-radius:22px}.fx-mini-service{min-height:68px}.fx-trust-grid,.fx-steps{grid-template-columns:1fr}.fx-trust-grid{margin-top:-30px;gap:14px}.fx-trust-card{padding:21px}.fx-step{padding:24px}.fx-why{gap:30px}.fx-why-list{grid-template-columns:1fr}.fx-why-item{padding:20px}.fx-cta{padding:32px 22px;flex-direction:column;align-items:flex-start;border-radius:24px}.fx-cta .fx-btn{width:100%}}
+@media(max-width:991.98px){.fx-hero-inner{grid-template-columns:1fr;padding-top:62px}}
+@media(max-width:680px){.fx-hero-inner{padding:42px 16px 68px;gap:32px}.fx-hero h1{font-size:40px;letter-spacing:-1px}.fx-hero-copy>p{font-size:17px}.fx-hero-actions{flex-direction:column}.fx-hero-actions .fx-btn{width:100%}.fx-chip{display:inline-flex;align-items:center;min-height:44px;padding:10px 15px}.fx-hero-panel{padding:22px;border-radius:22px}.fx-mini-service{min-height:68px}.fx-steps{grid-template-columns:1fr}.fx-step{padding:22px}.fx-cta{padding:30px 22px;flex-direction:column;align-items:flex-start;border-radius:24px}.fx-cta .fx-btn{width:100%}}
 @media(max-width:380px){.fx-hero h1{font-size:37px}.fx-hero-badge{font-size:13px}}
 </style>
 {% endblock %}
@@ -38,15 +32,15 @@
     <div class="fx-hero-copy">
       <span class="fx-hero-badge"><i class="fa fa-shield-alt" aria-hidden="true"></i> Trusted home professionals</span>
       <h1>Home services,<br><span>without the hassle.</span></h1>
-      <p>Book skilled professionals for cleaning, repairs and maintenance. Choose a service, share what you need, and track your booking with Fixora.</p>
+      <p>Cleaning, repairs and maintenance — book help for your home in minutes.</p>
       <div class="fx-hero-actions">
         <a class="fx-btn fx-btn-accent" href="{% url 'services' %}">Book a service <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
         <a class="fx-btn fx-btn-light-outline" href="#how-it-works">How it works</a>
       </div>
       <div class="fx-chips" aria-label="Popular service categories">
-        <a class="fx-chip" href="{% url 'services' %}?q=Cleaning">Cleaning</a>
+        <a class="fx-chip" href="{% url 'services' %}?q=Home%20Cleaning">Home Cleaning</a>
         <a class="fx-chip" href="{% url 'services' %}?q=Plumbing">Plumbing</a>
-        <a class="fx-chip" href="{% url 'services' %}?q=Electrical">Electrical</a>
+        <a class="fx-chip" href="{% url 'services' %}?q=Door%20Repair">Door Repair</a>
         <a class="fx-chip" href="{% url 'services' %}?q=Painting">Painting</a>
         <a class="fx-chip" href="{% url 'services' %}?q=AC%20Repair">AC Repair</a>
         <a class="fx-chip" href="{% url 'services' %}?q=Carpentry">Carpentry</a>
@@ -54,37 +48,29 @@
     </div>
     <div class="fx-hero-panel" aria-label="Popular Fixora services">
       <h2>What do you need help with?</h2>
-      <p>Start with a popular category or browse every available service.</p>
-      <a class="fx-mini-service text-decoration-none" href="{% url 'services' %}?q=Cleaning"><span class="fx-mini-icon"><i class="fa fa-broom" aria-hidden="true"></i></span><span><strong>Home cleaning</strong><span>Regular and deep cleaning</span></span><i class="fa fa-chevron-right" aria-hidden="true"></i></a>
+      <p>Pick a popular service to get started.</p>
+      <a class="fx-mini-service text-decoration-none" href="{% url 'services' %}?q=Home%20Cleaning"><span class="fx-mini-icon"><i class="fa fa-broom" aria-hidden="true"></i></span><span><strong>Home Cleaning</strong><span>Rooms, kitchen and bathrooms</span></span><i class="fa fa-chevron-right" aria-hidden="true"></i></a>
       <a class="fx-mini-service text-decoration-none" href="{% url 'services' %}?q=Plumbing"><span class="fx-mini-icon"><i class="fa fa-wrench" aria-hidden="true"></i></span><span><strong>Plumbing</strong><span>Leaks, fittings and repairs</span></span><i class="fa fa-chevron-right" aria-hidden="true"></i></a>
-      <a class="fx-mini-service text-decoration-none" href="{% url 'services' %}?q=Electrical"><span class="fx-mini-icon"><i class="fa fa-bolt" aria-hidden="true"></i></span><span><strong>Electrical</strong><span>Safe help for home electrical work</span></span><i class="fa fa-chevron-right" aria-hidden="true"></i></a>
+      <a class="fx-mini-service text-decoration-none" href="{% url 'services' %}?q=AC%20Repair"><span class="fx-mini-icon"><i class="fa fa-snowflake" aria-hidden="true"></i></span><span><strong>AC Repair</strong><span>Cooling issues and servicing</span></span><i class="fa fa-chevron-right" aria-hidden="true"></i></a>
       <a class="fx-btn fx-btn-brand" href="{% url 'services' %}">View all services</a>
     </div>
   </div>
 </section>
 
-<div class="fx-wrap">
-  <div class="fx-trust-grid">
-    <article class="fx-trust-card"><i class="fa fa-user-check" aria-hidden="true"></i><h3>Professional workers</h3><p>Skilled professionals for everyday home jobs.</p></article>
-    <article class="fx-trust-card"><i class="fa fa-tags" aria-hidden="true"></i><h3>Clear pricing</h3><p>See the listed service price before you book.</p></article>
-    <article class="fx-trust-card"><i class="fa fa-calendar-check" aria-hidden="true"></i><h3>Easy booking</h3><p>Send a request and follow it from your bookings.</p></article>
-    <article class="fx-trust-card"><i class="fa fa-headphones" aria-hidden="true"></i><h3>Customer support</h3><p>Reach the Fixora team when you need help.</p></article>
-  </div>
-</div>
 
 <section class="fx-section" aria-labelledby="popular-services">
   <div class="fx-wrap">
     <div class="fx-section-head">
       <span class="fx-eyebrow">Our services</span>
-      <h2 id="popular-services">Help for every corner of your home</h2>
-      <p>Explore available services and book the one that fits your need.</p>
+      <h2 id="popular-services">Popular services</h2>
+      <p>Starting prices shown before you book.</p>
     </div>
     {% if selected_services %}
       <div class="fx-card-grid">
         {% for service in selected_services %}
           <article class="fx-service-card">
             <div class="fx-service-media">
-              {% if service.img %}<img src="{{ service.img.url }}" alt="{{ service.Name }}">{% else %}<i class="fa fa-tools" aria-hidden="true"></i>{% endif %}
+              {% if service.img %}<img src="{{ service.img.url }}" alt="{{ service.Name }}">{% elif "clean" in service.Name|lower %}<i class="fa fa-broom" aria-hidden="true"></i>{% elif "plumb" in service.Name|lower %}<i class="fa fa-wrench" aria-hidden="true"></i>{% elif "ac " in service.Name|lower %}<i class="fa fa-snowflake" aria-hidden="true"></i>{% elif "door" in service.Name|lower %}<i class="fa fa-door-open" aria-hidden="true"></i>{% elif "tv" in service.Name|lower %}<i class="fa fa-tv" aria-hidden="true"></i>{% elif "carpentry" in service.Name|lower %}<i class="fa fa-hammer" aria-hidden="true"></i>{% elif "paint" in service.Name|lower %}<i class="fa fa-paint-roller" aria-hidden="true"></i>{% elif "washing" in service.Name|lower %}<i class="fa fa-tshirt" aria-hidden="true"></i>{% elif "appliance" in service.Name|lower %}<i class="fa fa-plug" aria-hidden="true"></i>{% else %}<i class="fa fa-tools" aria-hidden="true"></i>{% endif %}
             </div>
             <div class="fx-service-body">
               <h3>{{ service.Name }}</h3>
@@ -114,41 +100,23 @@
     <div class="fx-section-head">
       <span class="fx-eyebrow">Simple process</span>
       <h2 id="how-heading">Book in three easy steps</h2>
-      <p>No long calls or confusing forms — just tell us what your home needs.</p>
     </div>
     <div class="fx-steps">
-      <article class="fx-step"><div class="fx-step-num">1</div><h3>Choose a service</h3><p>Browse the services and pick the right help for your home.</p></article>
-      <article class="fx-step"><div class="fx-step-num">2</div><h3>Share the details</h3><p>Describe the problem, add your address and send the booking request.</p></article>
-      <article class="fx-step"><div class="fx-step-num">3</div><h3>Track your booking</h3><p>Follow your request from your bookings while Fixora arranges a professional.</p></article>
+      <article class="fx-step"><div class="fx-step-num">1</div><h3>Choose a service</h3><p>Pick the help your home needs.</p></article>
+      <article class="fx-step"><div class="fx-step-num">2</div><h3>Share the details</h3><p>Describe the job and add your address.</p></article>
+      <article class="fx-step"><div class="fx-step-num">3</div><h3>Track your booking</h3><p>Follow your request in My bookings.</p></article>
     </div>
   </div>
 </section>
 
-<section class="fx-section" aria-labelledby="why-heading">
-  <div class="fx-wrap fx-why">
-    <div class="fx-section-head left mb-0">
-      <span class="fx-eyebrow">Why choose Fixora</span>
-      <h2 id="why-heading">Reliable help, booked with confidence</h2>
-      <p>Fixora connects you with skilled professionals for repairs, maintenance and installations — with a simple booking flow from start to finish.</p>
-      <p class="mt-4"><a class="fx-btn fx-btn-brand" href="{% url 'services' %}">Explore services</a></p>
-    </div>
-    <div class="fx-why-list">
-      <article class="fx-why-item"><i class="fa fa-check-circle" aria-hidden="true"></i><h3>Quality services</h3><p>Careful work for cleaning, repair and maintenance jobs.</p></article>
-      <article class="fx-why-item"><i class="fa fa-user-check" aria-hidden="true"></i><h3>Professional workers</h3><p>Experienced people matched to the work you request.</p></article>
-      <article class="fx-why-item"><i class="fa fa-comments" aria-hidden="true"></i><h3>Free consultation</h3><p>Explain the problem first so the right help can be arranged.</p></article>
-      <article class="fx-why-item"><i class="fa fa-headphones" aria-hidden="true"></i><h3>Customer support</h3><p>Friendly support before and after your booking.</p></article>
-    </div>
-  </div>
-</section>
 
+{% if feedbacks %}
 <section class="fx-section fx-section-soft" aria-labelledby="feedback-heading">
   <div class="fx-wrap">
     <div class="fx-section-head">
       <span class="fx-eyebrow">Customer feedback</span>
       <h2 id="feedback-heading">What customers say</h2>
-      <p>Real feedback shared by Fixora customers after their service.</p>
     </div>
-    {% if feedbacks %}
       <div class="fx-feedback-grid">
         {% for feedback in feedbacks|slice:":3" %}
           <article class="fx-feedback-card">
@@ -164,20 +132,14 @@
           </article>
         {% endfor %}
       </div>
-    {% else %}
-      <div class="fx-empty">
-        <div class="fx-empty-icon"><i class="fa fa-star" aria-hidden="true"></i></div>
-        <h3>No feedback yet</h3>
-        <p>Customer feedback will appear here after completed Fixora services.</p>
-      </div>
-    {% endif %}
   </div>
 </section>
+{% endif %}
 
 <section class="fx-section">
   <div class="fx-wrap">
     <div class="fx-cta">
-      <div><h2>Ready to fix it?</h2><p>Choose a service and send your booking request in minutes.</p></div>
+      <div><h2>Ready to fix it?</h2><p>Pick a service and book in minutes.</p></div>
       <a class="fx-btn fx-btn-accent" href="{% url 'services' %}">Book a service <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
     </div>
   </div>

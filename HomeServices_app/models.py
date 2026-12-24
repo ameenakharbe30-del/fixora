@@ -50,7 +50,7 @@ class City(models.Model):
     name = models.CharField(max_length=150)
 
 class ServiceCatogarys(models.Model):
-    img = models.ImageField(upload_to='catogry_imgs')  # okay
+    img = models.ImageField(upload_to='catogry_imgs', blank=True)
     Name = models.CharField(max_length=255)
     Description = models.TextField()
     price = models.IntegerField(default=0)

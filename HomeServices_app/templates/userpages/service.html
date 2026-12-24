@@ -28,7 +28,7 @@
       <a href="{% url 'index' %}">Home</a><span aria-hidden="true">›</span><span aria-current="page">Services</span>
     </nav>
     <h1>Home services,<br><span>made simple.</span></h1>
-    <p>Search for cleaning, plumbing, electrical work and more. Check the price, choose a service, and send your booking request.</p>
+    <p>Search cleaning, plumbing, AC repair and more. Prices are shown before you book.</p>
   </div>
 </section>
 
@@ -60,7 +60,7 @@
         {% for service in services %}
           <article class="fx-service-card fx-service-item" data-search="{{ service.Name|lower }} {{ service.Description|lower }}">
             <div class="fx-service-media">
-              {% if service.img %}<img src="{{ service.img.url }}" alt="{{ service.Name }}">{% else %}<i class="fa fa-tools" aria-hidden="true"></i>{% endif %}
+              {% if service.img %}<img src="{{ service.img.url }}" alt="{{ service.Name }}">{% elif "clean" in service.Name|lower %}<i class="fa fa-broom" aria-hidden="true"></i>{% elif "plumb" in service.Name|lower %}<i class="fa fa-wrench" aria-hidden="true"></i>{% elif "ac " in service.Name|lower %}<i class="fa fa-snowflake" aria-hidden="true"></i>{% elif "door" in service.Name|lower %}<i class="fa fa-door-open" aria-hidden="true"></i>{% elif "tv" in service.Name|lower %}<i class="fa fa-tv" aria-hidden="true"></i>{% elif "carpentry" in service.Name|lower %}<i class="fa fa-hammer" aria-hidden="true"></i>{% elif "paint" in service.Name|lower %}<i class="fa fa-paint-roller" aria-hidden="true"></i>{% elif "washing" in service.Name|lower %}<i class="fa fa-tshirt" aria-hidden="true"></i>{% elif "appliance" in service.Name|lower %}<i class="fa fa-plug" aria-hidden="true"></i>{% else %}<i class="fa fa-tools" aria-hidden="true"></i>{% endif %}
             </div>
             <div class="fx-service-body">
               <h3>{{ service.Name }}</h3>
@@ -90,14 +90,13 @@
   </div>
 </section>
 
+{% if feedbacks %}
 <section class="fx-section fx-section-soft" aria-labelledby="feedback-heading">
   <div class="fx-wrap">
     <div class="fx-section-head">
       <span class="fx-eyebrow">Customer feedback</span>
       <h2 id="feedback-heading">What customers say</h2>
-      <p>Real feedback shared by Fixora customers after their service.</p>
     </div>
-    {% if feedbacks %}
       <div class="fx-feedback-grid">
         {% for feedback in feedbacks|slice:":6" %}
           <article class="fx-feedback-card">
@@ -113,15 +112,9 @@
           </article>
         {% endfor %}
       </div>
-    {% else %}
-      <div class="fx-empty">
-        <div class="fx-empty-icon"><i class="fa fa-star" aria-hidden="true"></i></div>
-        <h3>No feedback yet</h3>
-        <p>Customer feedback will appear here after completed Fixora services.</p>
-      </div>
-    {% endif %}
   </div>
 </section>
+{% endif %}
 
 <section class="fx-section">
   <div class="fx-wrap">

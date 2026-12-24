@@ -1,13 +1,15 @@
 import re
+from io import StringIO
 from datetime import timedelta
 
 from django.contrib.auth.models import User
+from django.core.management import call_command
 from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import users
+from .models import ServiceCatogarys, users
 
 
 @override_settings(
@@ -163,3 +165,69 @@ class OTPRegistrationTests(TestCase):
         profile.refresh_from_db()
         self.assertTrue(profile.is_verified)
         self.assertTrue(profile.admin.is_active)
+
+
+class StarterServicesAndHomepageTests(TestCase):
+    expected = {
+        "Home Cleaning": 699,
+        "Plumbing": 299,
+        "AC Repair": 599,
+        "Door Repair": 349,
+        "TV Repair": 499,
+        "Carpentry": 399,
+        "Painting": 899,
+        "Appliance Repair": 499,
+        "Washing Machine Repair": 449,
+    }
+
+    def test_seed_services_is_idempotent_and_updates_starter_rows(self):
+        other = ServiceCatogarys.objects.create(
+            Name="Custom Service", Description="Keep me", price=123
+        )
+
+        call_command("seed_services", stdout=StringIO())
+        self.assertEqual(
+            dict(ServiceCatogarys.objects.filter(Name__in=self.expected).values_list("Name", "price")),
+            self.expected,
+        )
+        self.assertTrue(
+            all(
+                not service.img
+                for service in ServiceCatogarys.objects.filter(Name__in=self.expected)
+            )
+        )
+
+        ServiceCatogarys.objects.filter(Name="Plumbing").update(price=1)
+        call_command("seed_services", stdout=StringIO())
+
+        self.assertEqual(
+            ServiceCatogarys.objects.filter(Name__in=self.expected).count(), 9
+        )
+        self.assertEqual(ServiceCatogarys.objects.get(Name="Plumbing").price, 299)
+        other.refresh_from_db()
+        self.assertEqual((other.Description, other.price), ("Keep me", 123))
+
+    def test_trimmed_homepage_and_services_render_seeded_services(self):
+        call_command("seed_services", stdout=StringIO())
+        user = User.objects.create_user(
+            username="home@example.com", email="home@example.com", password="<redacted>"
+        )
+        self.client.force_login(user)
+
+        home = self.client.get(reverse("index"))
+        self.assertEqual(home.status_code, 200)
+        self.assertContains(home, "Popular services")
+        self.assertContains(home, "Book in three easy steps")
+        self.assertNotContains(home, "Why choose Fixora")
+        self.assertNotContains(home, "Professional workers")
+        self.assertNotContains(home, "What customers say")
+        self.assertNotContains(home, "No feedback yet")
+        self.assertRegex(home.content.decode(), r'href="/bookservice/\d+"')
+
+        services = self.client.get(reverse("services"))
+        self.assertEqual(services.status_code, 200)
+        for name, price in self.expected.items():
+            self.assertContains(services, name)
+            self.assertContains(services, f"₹{price}")
+        self.assertContains(services, 'data-search="washing machine repair')
+        self.assertNotContains(services, "No feedback yet")
