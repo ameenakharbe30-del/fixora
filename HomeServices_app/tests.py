@@ -314,6 +314,20 @@ class StarterServicesAndHomepageTests(TestCase):
             self.assertContains(response, field)
         self.assertContains(response, f'value="{service.id}"')
         self.assertContains(response, f'<option value="{city.id}">Bhiwandi</option>')
+        self.assertContains(response, "Booking details")
+        self.assertContains(response, "starting price")
+        for clutter in [
+            "Selected service",
+            "Problem details",
+            "Contact &amp; address",
+            "Location",
+            "Need help",
+            "Price first",
+            "BOOK A SERVICE",
+            "Book a service",
+            "Your booking details",
+        ]:
+            self.assertNotContains(response, clutter)
 
         post_response = self.client.post(
             reverse("bookservice", args=[service.id]),

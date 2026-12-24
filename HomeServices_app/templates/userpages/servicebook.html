@@ -2,143 +2,122 @@
 {% block title %}Book {{ services.Name }} - Fixora{% endblock %}
 {% block extra_head %}
 <style>
-.fx-booking-page{padding:44px 0 72px;background:radial-gradient(circle at 92% 0,rgba(245,158,11,.14),transparent 28%),linear-gradient(180deg,#eef6f3 0,#f7faf9 340px)}
-.fx-booking-back{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--fx-dark);font-weight:800;text-decoration:none;margin-bottom:18px}.fx-booking-back:hover{color:var(--fx-brand);text-decoration:underline}
-.fx-booking-head{max-width:760px;margin-bottom:30px}.fx-booking-head h1{font-size:clamp(34px,5vw,52px);line-height:1.08;letter-spacing:-1px;font-weight:900;margin:15px 0 12px}.fx-booking-head p{color:var(--fx-muted);font-size:17px;line-height:1.65;margin:0}
-.fx-booking-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:26px;align-items:start}
-.fx-summary-card,.fx-form-card{background:#fff;border:1px solid var(--fx-line);border-radius:26px;box-shadow:var(--fx-shadow)}
-.fx-summary-card{overflow:hidden;position:sticky;top:96px}
-.fx-booking-media{height:300px;background:linear-gradient(145deg,var(--fx-dark),var(--fx-brand) 62%,#14957f);display:grid;place-items:center;color:rgba(255,255,255,.92);overflow:hidden}.fx-booking-media img{width:100%;height:100%;object-fit:cover;display:block}.fx-booking-media i{font-size:64px}
-.fx-summary-body{padding:28px}.fx-summary-kicker{display:inline-flex;align-items:center;gap:7px;background:var(--fx-soft);color:var(--fx-dark);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:.06em}
-.fx-summary-body h2{font-size:32px;line-height:1.15;font-weight:900;letter-spacing:-.5px;margin:16px 0 10px}.fx-summary-body>p{color:var(--fx-muted);line-height:1.7;margin:0}
-.fx-booking-price{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;border-top:1px solid #edf2f0;border-bottom:1px solid #edf2f0;padding:20px 0;margin:22px 0}
-.fx-booking-price small{display:block;color:var(--fx-muted);font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;margin-bottom:4px}.fx-booking-price strong{font-size:36px;line-height:1;color:var(--fx-dark);font-weight:900;white-space:nowrap}
-.fx-booking-price span{color:var(--fx-muted);font-size:14px;line-height:1.55;text-align:right}
-.fx-summary-points{list-style:none;margin:0;padding:0;display:grid;gap:14px}.fx-summary-points li{display:flex;gap:12px;color:#34443f;line-height:1.55}.fx-summary-points i{width:34px;height:34px;border-radius:11px;background:var(--fx-soft);color:var(--fx-brand);display:grid;place-items:center;flex:none}
-.fx-summary-help{margin-top:22px;background:#fff8e8;border:1px solid #fde2a8;border-radius:16px;padding:16px;color:#6b4a08;line-height:1.6}.fx-summary-help a{color:#7a5200;font-weight:800;overflow-wrap:anywhere}
-.fx-form-card{padding:30px}.fx-form-card h2{font-size:28px;font-weight:900;letter-spacing:-.4px;margin:0 0 8px}.fx-form-intro{color:var(--fx-muted);line-height:1.65;margin:0 0 26px}
-.fx-form-group{border-top:1px solid #edf2f0;padding-top:24px;margin-top:24px}.fx-form-group:first-of-type{border-top:0;padding-top:0;margin-top:0}
-.fx-form-group h3{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:900;margin:0 0 17px}.fx-form-group h3 i{width:34px;height:34px;border-radius:11px;background:var(--fx-soft);color:var(--fx-brand);display:grid;place-items:center;font-size:15px}
-.fx-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.fx-field{margin-bottom:16px}.fx-field-grid .fx-field{margin-bottom:0}
-.fx-field label{display:block;font-weight:800;color:#263632;margin-bottom:8px}.fx-field label span{color:var(--fx-muted);font-size:13px;font-weight:600}
-.fx-field input,.fx-field select,.fx-field textarea{width:100%;min-height:52px;border:1.5px solid #cbd9d4;border-radius:14px;background:#fbfdfc;color:var(--fx-ink);font-size:16px;line-height:1.45;padding:13px 15px;transition:border-color .15s,box-shadow .15s,background .15s}
-.fx-field textarea{min-height:112px;resize:vertical}.fx-field textarea.fx-short{min-height:76px}
-.fx-field input::placeholder,.fx-field textarea::placeholder{color:#8a9a95}
-.fx-field input:focus,.fx-field select:focus,.fx-field textarea:focus{outline:none;border-color:var(--fx-brand);background:#fff;box-shadow:0 0 0 4px rgba(15,118,110,.14)}
-.fx-field input[readonly]{background:var(--fx-soft);color:var(--fx-dark);font-weight:800;cursor:default}
-.fx-field-help{color:var(--fx-muted);font-size:13px;line-height:1.5;margin:7px 0 0}
-.fx-booking-submit{width:100%;min-height:56px;border:0;border-radius:15px;background:linear-gradient(135deg,var(--fx-brand),var(--fx-mid));color:#fff;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 14px 28px rgba(15,118,110,.22);transition:transform .15s,opacity .15s}
-.fx-booking-submit:hover{transform:translateY(-1px)}.fx-booking-submit:disabled{opacity:.72;cursor:wait;transform:none}
-.fx-submit-note{color:var(--fx-muted);font-size:14px;line-height:1.6;text-align:center;margin:14px 0 0}
-@media(max-width:991.98px){.fx-booking-grid{grid-template-columns:1fr}.fx-summary-card{position:static}.fx-booking-media{height:260px}}
-@media(max-width:640px){.fx-booking-page{padding:28px 0 52px}.fx-booking-head{margin-bottom:24px}.fx-booking-head h1{font-size:36px}.fx-booking-head p{font-size:16px}.fx-booking-grid{gap:20px}.fx-summary-card,.fx-form-card{border-radius:22px}.fx-booking-media{height:220px}.fx-summary-body,.fx-form-card{padding:22px}.fx-summary-body h2{font-size:28px}.fx-booking-price{align-items:flex-start;flex-direction:column;gap:8px}.fx-booking-price span{text-align:left}.fx-field-grid{grid-template-columns:1fr}.fx-field input,.fx-field select,.fx-field textarea{min-height:54px}.fx-booking-submit{min-height:58px}}
+.fx-booking-page{padding:48px 0 80px;background:#f7f8f7}
+.fx-booking-wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+.fx-booking-back{display:inline-block;color:#5b6b68;font-size:14px;font-weight:600;text-decoration:none;margin-bottom:20px}
+.fx-booking-back:hover{color:var(--fx-brand);text-decoration:none}
+.fx-booking-page h1{font-size:36px;line-height:1.15;font-weight:650;letter-spacing:-.02em;margin:0 0 32px}
+.fx-booking-grid{display:grid;grid-template-columns:360px minmax(0,1fr);gap:28px;align-items:start}
+.fx-summary-card,.fx-form-card{background:#fff;border:1px solid #e3e8e5;border-radius:16px;box-shadow:0 1px 3px rgba(20,32,30,.04)}
+.fx-summary-card{overflow:hidden}
+.fx-booking-media{height:240px;background:#e9efec;display:grid;place-items:center;color:#8aa39b;overflow:hidden}
+.fx-booking-media img{width:100%;height:100%;object-fit:cover;display:block}
+.fx-booking-media i{font-size:44px}
+.fx-summary-body{padding:24px}
+.fx-summary-body h2{font-size:22px;font-weight:650;letter-spacing:-.01em;margin:0 0 8px}
+.fx-summary-body p{color:#5b6b68;font-size:15px;line-height:1.6;margin:0}
+.fx-booking-price{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-top:1px solid #edf1ef;margin-top:22px;padding-top:20px}
+.fx-booking-price strong{font-size:28px;font-weight:650;letter-spacing:-.02em}
+.fx-booking-price span{color:#7a8a86;font-size:13px}
+.fx-form-card{padding:30px}
+.fx-form-card h2{font-size:20px;font-weight:650;letter-spacing:-.01em;margin:0 0 26px}
+.fx-field{margin-bottom:18px}
+.fx-field-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fx-field label{display:block;font-size:14px;font-weight:600;color:#2c3a37;margin-bottom:8px}
+.fx-field label span{color:#7a8a86;font-weight:500}
+.fx-field input,.fx-field select,.fx-field textarea{width:100%;height:48px;border:1px solid #d8dedb;border-radius:10px;background:#fff;color:var(--fx-ink);font-size:16px;padding:0 14px;transition:border-color .15s,box-shadow .15s}
+.fx-field textarea{height:96px;padding:12px 14px;line-height:1.55;resize:vertical}
+.fx-field input::placeholder,.fx-field textarea::placeholder{color:#9aa8a4}
+.fx-field input:focus,.fx-field select:focus,.fx-field textarea:focus{outline:none;border-color:var(--fx-brand);box-shadow:0 0 0 3px rgba(15,118,110,.13)}
+.fx-booking-submit{width:100%;height:50px;border:0;border-radius:10px;background:var(--fx-brand);color:#fff;font-size:16px;font-weight:650;margin-top:6px;transition:background .15s,opacity .15s}
+.fx-booking-submit:hover{background:var(--fx-mid)}
+.fx-booking-submit:disabled{opacity:.65;cursor:wait}
+@media(max-width:900px){
+  .fx-booking-grid{grid-template-columns:1fr}
+  .fx-booking-media{height:220px}
+}
+@media(max-width:560px){
+  .fx-booking-page{padding:32px 0 56px}
+  .fx-booking-wrap{padding:0 16px}
+  .fx-booking-page h1{font-size:30px;margin-bottom:24px}
+  .fx-booking-grid{gap:20px}
+  .fx-booking-media{height:200px}
+  .fx-summary-body{padding:20px}
+  .fx-form-card{padding:22px 20px}
+  .fx-field-grid{grid-template-columns:1fr;gap:0}
+}
 </style>
 {% endblock %}
 {% block content %}
 <section class="fx-booking-page">
-  <div class="fx-wrap">
-    <a class="fx-booking-back" href="{% url 'services' %}"><i class="fa fa-arrow-left" aria-hidden="true"></i> Back to services</a>
-    <div class="fx-booking-head">
-      <span class="fx-eyebrow"><i class="fa fa-calendar-check me-2" aria-hidden="true"></i>Book a service</span>
-      <h1>Book {{ services.Name }}</h1>
-      <p>Tell us what needs fixing and where to come. We’ll save your request so a professional can be assigned.</p>
-    </div>
+  <div class="fx-booking-wrap">
+    <a class="fx-booking-back" href="{% url 'services' %}">&larr; Services</a>
+    <h1>Book {{ services.Name }}</h1>
 
     <div class="fx-booking-grid">
-      <aside class="fx-summary-card" aria-label="Selected service summary">
+      <aside class="fx-summary-card" aria-label="Service summary">
         <div class="fx-booking-media">
           {% include "userpages/_service_media.html" with service=services %}
         </div>
         <div class="fx-summary-body">
-          <span class="fx-summary-kicker"><i class="fa fa-tools" aria-hidden="true"></i> Selected service</span>
           <h2>{{ services.Name }}</h2>
           <p>{{ services.Description }}</p>
-
           <div class="fx-booking-price">
-            <div><small>Starting at</small><strong>{% if services.price %}₹{{ services.price }}{% else %}Ask for price{% endif %}</strong></div>
-            <span>Listed price shown before you book. No extra amount is added on this page.</span>
-          </div>
-
-          <ul class="fx-summary-points">
-            <li><i class="fa fa-tag" aria-hidden="true"></i><span><strong>Price first.</strong> You see the listed starting price before submitting.</span></li>
-            <li><i class="fa fa-user-check" aria-hidden="true"></i><span><strong>Professional assigned after booking.</strong> Track the request from My bookings.</span></li>
-            <li><i class="fa fa-shield-alt" aria-hidden="true"></i><span><strong>Details stay with your request.</strong> Add a clear problem description and landmark.</span></li>
-          </ul>
-
-          <div class="fx-summary-help">
-            Need help before booking? Email <a href="mailto:fixora355@gmail.com">fixora355@gmail.com</a><br>
-            Mon–Sat, 9 AM–10 PM
+            <strong>{% if services.price %}₹{{ services.price }}{% else %}Ask for price{% endif %}</strong>
+            {% if services.price %}<span>starting price</span>{% endif %}
           </div>
         </div>
       </aside>
 
       <div class="fx-form-card">
-        <h2>Your booking details</h2>
-        <p class="fx-form-intro">Fill in the problem and address details below, then confirm your booking.</p>
-
+        <h2>Booking details</h2>
         <form method="post" id="fxBookingForm">
           {% csrf_token %}
+          <input type="hidden" name="service" value="{{ services.id }}">
 
-          <div class="fx-form-group">
-            <h3><i class="fa fa-tools" aria-hidden="true"></i> Problem details</h3>
+          <div class="fx-field">
+            <label for="fxProblemDescription">Problem description</label>
+            <textarea id="fxProblemDescription" name="Problem_Description" placeholder="What needs fixing?"></textarea>
+          </div>
+
+          <div class="fx-field-grid">
             <div class="fx-field">
-              <label for="fxProblemDescription">Problem description</label>
-              <textarea id="fxProblemDescription" name="Problem_Description" placeholder="Example: AC is running but not cooling properly"></textarea>
-              <p class="fx-field-help">A short, clear description helps the professional bring the right tools.</p>
+              <label for="fxHouseNo">House / flat no.</label>
+              <input id="fxHouseNo" type="text" name="House_No" autocomplete="address-line2">
             </div>
             <div class="fx-field">
-              <label for="fxSelectedService">Selected service</label>
-              <input id="fxSelectedService" type="text" value="{{ services.Name }}" readonly>
-              <input type="hidden" name="service" value="{{ services.id }}">
+              <label for="fxContact">Mobile number</label>
+              <input id="fxContact" type="tel" name="contact" autocomplete="tel" inputmode="tel">
             </div>
           </div>
 
-          <div class="fx-form-group">
-            <h3><i class="fa fa-map-marker-alt" aria-hidden="true"></i> Contact &amp; address</h3>
-            <div class="fx-field-grid">
-              <div class="fx-field">
-                <label for="fxHouseNo">House / flat no.</label>
-                <input id="fxHouseNo" type="text" name="House_No" placeholder="House No" autocomplete="address-line2">
-              </div>
-              <div class="fx-field">
-                <label for="fxContact">Mobile number</label>
-                <input id="fxContact" type="tel" name="contact" placeholder="Mobile" autocomplete="tel" inputmode="tel">
-              </div>
-            </div>
-            <div class="fx-field" style="margin-top:16px">
-              <label for="fxAddress">Address</label>
-              <textarea id="fxAddress" class="fx-short" name="Address" placeholder="Street, area and nearby place" autocomplete="street-address"></textarea>
+          <div class="fx-field">
+            <label for="fxAddress">Address</label>
+            <input id="fxAddress" type="text" name="Address" autocomplete="street-address">
+          </div>
+
+          <div class="fx-field">
+            <label for="fxLandmark">Landmark <span>(optional)</span></label>
+            <input id="fxLandmark" type="text" name="landmark">
+          </div>
+
+          <div class="fx-field-grid">
+            <div class="fx-field">
+              <label for="fxCity">City</label>
+              <select id="fxCity" name="city" required>
+                <option value="">Select city</option>
+                {% for c in cities %}
+                <option value="{{ c.id }}">{{ c.name }}</option>
+                {% endfor %}
+              </select>
             </div>
             <div class="fx-field">
-              <label for="fxLandmark">Landmark <span>(optional)</span></label>
-              <textarea id="fxLandmark" class="fx-short" name="landmark" placeholder="Landmark"></textarea>
+              <label for="fxPincode">Pincode</label>
+              <input id="fxPincode" type="text" name="Pincode" autocomplete="postal-code" inputmode="numeric">
             </div>
           </div>
 
-          <div class="fx-form-group">
-            <h3><i class="fa fa-city" aria-hidden="true"></i> Location</h3>
-            <div class="fx-field-grid">
-              <div class="fx-field">
-                <label for="fxCity">City</label>
-                <select id="fxCity" name="city" required>
-                  <option value="">Select city</option>
-                  {% for c in cities %}
-                  <option value="{{ c.id }}">{{ c.name }}</option>
-                  {% endfor %}
-                </select>
-              </div>
-              <div class="fx-field">
-                <label for="fxPincode">Pincode</label>
-                <input id="fxPincode" type="text" name="Pincode" placeholder="Pincode" autocomplete="postal-code" inputmode="numeric">
-              </div>
-            </div>
-          </div>
-
-          <button type="submit" class="fx-booking-submit" id="fxBookingSubmit">
-            <i class="fa fa-calendar-check" aria-hidden="true"></i>
-            <span>Confirm booking</span>
-          </button>
-          <p class="fx-submit-note">After submitting, you can follow this request in My bookings.</p>
+          <button type="submit" class="fx-booking-submit" id="fxBookingSubmit">Confirm booking</button>
         </form>
       </div>
     </div>
@@ -153,7 +132,7 @@
   if (!form || !button) return;
   form.addEventListener("submit", function () {
     button.disabled = true;
-    button.querySelector("span").textContent = "Booking...";
+    button.textContent = "Booking...";
   });
 })();
 </script>
