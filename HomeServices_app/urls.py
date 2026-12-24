@@ -36,11 +36,12 @@ urlpatterns =[
     path('WorkerpendingTask/', views.workerviewresponse.as_view(), name='WorkerpendingTask'),
 
     path('worker-completed/', views.WorkerCompletedTasks.as_view(), name='WorkerCompletedTasks'),
-    path('', views.Login.as_view(), name='login'),
+    path('', views.home.as_view(), name='index'),
+    path('login/', views.Login.as_view(), name='login'),
     path('logout', views.logout_view, name='logout'),
     path('user_registration/', views.User_Register.as_view(), name='user_registration'),
     path('Worker_Register/', views.Worker_Register.as_view(), name='Worker_Register'),
-    path('index/', views.home.as_view(), name='index'),
+    path('index/', views.home.as_view(), name='index_legacy'),
     path('about/',views.about.as_view(),name='about'),
     path('services/',views.services.as_view(),name='services'),
     

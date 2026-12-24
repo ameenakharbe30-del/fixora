@@ -251,6 +251,35 @@ class StarterServicesAndHomepageTests(TestCase):
         self.assertContains(services, 'loading="lazy"')
         self.assertContains(services, 'referrerpolicy="no-referrer"')
 
+    def test_public_can_browse_and_booking_requires_login(self):
+        call_command("seed_services", stdout=StringIO())
+        service = ServiceCatogarys.objects.get(Name="AC Repair")
+
+        home = self.client.get("/")
+        self.assertEqual(home.status_code, 200)
+        self.assertContains(home, "Popular services")
+        self.assertContains(home, "Log in")
+        self.assertContains(home, "Create account")
+        self.assertEqual(self.client.get(reverse("services")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("about")).status_code, 200)
+
+        booking_url = reverse("bookservice", args=[service.id])
+        protected = self.client.get(booking_url)
+        self.assertRedirects(protected, f"/login/?next={booking_url}")
+        profile = self.client.get(reverse("userprofile"))
+        self.assertRedirects(profile, "/login/?next=/userprofile/")
+
+        auth = User.objects.create_user(
+            username="public@example.com", email="public@example.com",
+            password="TestPass123!",
+        )
+        users.objects.create(admin=auth, is_verified=True)
+        login = self.client.post(
+            reverse("login"),
+            {"uname": "public@example.com", "psw": "TestPass123!", "next": booking_url},
+        )
+        self.assertRedirects(login, booking_url)
+
     def test_uploaded_service_image_wins_and_unknown_service_uses_icon(self):
         ServiceCatogarys.objects.create(
             Name="Plumbing",

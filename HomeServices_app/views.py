@@ -13,6 +13,7 @@ from django.contrib.auth.hashers import check_password, make_password
 from django.utils import timezone
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.password_validation import validate_password
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.views.decorators.http import require_POST
@@ -43,7 +44,7 @@ from django.contrib.auth.views import PasswordChangeView
 
 class Commenlib:
     def __init__(self):
-        self.DEFAULT_REDIRECT_PATH={'ROOT':'/'}
+        self.DEFAULT_REDIRECT_PATH={'ROOT':'/login/'}
 
 common_lib = Commenlib()
 
@@ -116,7 +117,14 @@ def _upload_error(upload, *, allow_pdf=False):
 # Create your views here.
 class Login(View):
     def get(self, request):
-        return render(request, 'login.html')
+        if request.user.is_authenticated:
+            if request.user.is_superuser:
+                return redirect('admmin_home')
+            if workers.objects.filter(admin=request.user, acc_activation=True).exists():
+                return redirect('workers_home')
+            if users.objects.filter(admin=request.user).exists():
+                return redirect('index')
+        return render(request, 'login.html', {'next': request.GET.get('next', '')})
 
     def post(self,request):
         username = (request.POST.get('uname') or '').strip()
@@ -126,7 +134,7 @@ class Login(View):
         if user is not None:
             worker = workers.objects.filter(admin=user).first()
             if worker is not None and not worker.acc_activation:
-                return render(request, 'login.html', {'error_msg': "Your worker account is pending admin approval."})
+                return render(request, 'login.html', {'error_msg': "Your worker account is pending admin approval.", 'next': request.POST.get('next', '')})
             login(request, user)
 
             # ✅ Admin
@@ -139,19 +147,21 @@ class Login(View):
 
             # ✅ Client
             elif users.objects.filter(admin=user).exists():
+                next_url = request.POST.get('next', '')
+                if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+                    return redirect(next_url)
                 return redirect('index')
 
             else:
                 return redirect('login')
 
         else:
-            return render(request, 'login.html', {'error_msg': "Invalid credentials."})
+            return render(request, 'login.html', {'error_msg': "Invalid credentials.", 'next': request.POST.get('next', '')})
 
 @require_POST
 def logout_view(request):
     logout(request)
-    # return redirect('login')
-    return redirect('login')
+    return redirect('index')
 
 
 
@@ -435,8 +445,7 @@ class ResendOTP(View):
         return redirect("verify_otp", user_id=user_id)
 
 
-class home(LoginRequiredMixin, View):
-    login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
+class home(View):
 
     def get(self, request):
         # Fetch all services and feedbacks
@@ -467,13 +476,11 @@ class home(LoginRequiredMixin, View):
 
 
 
-class about(LoginRequiredMixin, View):
-    login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
+class about(View):
     def get(self,request):
         return render(request, 'userpages/about.html')
     
-class services(LoginRequiredMixin, View):
-    login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
+class services(View):
     def get(self,request):
         services = ServiceCatogarys.objects.all()
         feedbacks = Feedback.objects.select_related('User').all()
@@ -1355,7 +1362,7 @@ class reject(WorkerRequiredMixin, View):
 
 
 
-@login_required(login_url='/')
+@login_required(login_url='/login/')
 def edit_profile(request):
     user = request.user
 
@@ -1458,6 +1465,7 @@ class AdminCompletedRequests(AdminRequiredMixin, View):
 
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.password_validation import validate_password
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.views.decorators.http import require_POST
@@ -1540,7 +1548,7 @@ def change_password(request):
 
 
 class WorkerProfileView(WorkerRequiredMixin, View):
-    login_url = '/'
+    login_url = '/login/'
 
     def get(self, request):
         worker = request.user.workers  # your worker instance

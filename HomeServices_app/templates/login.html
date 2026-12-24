@@ -15,6 +15,7 @@
 
 <form method="POST" action="{% url 'login' %}">
   {% csrf_token %}
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
   <div class="field">
     <label for="uname">Username or email</label>
     <input type="text" id="uname" name="uname" placeholder="you@example.com" autocomplete="username" required>

@@ -39,6 +39,7 @@
 <a href="{% url 'feedback_form' %}" class="nav-link{% if url_name == 'feedback_form' %} active{% endif %}"{% if url_name == 'feedback_form' %} aria-current="page"{% endif %}>Feedback</a>
 <a href="{% url 'contact' %}" class="nav-link{% if url_name == 'contact' %} active{% endif %}"{% if url_name == 'contact' %} aria-current="page"{% endif %}>Contact</a>
 </div>
+{% if request.user.is_authenticated %}
 <div class="dropdown fx-account-wrap ms-lg-3">
 {% firstof request.user.first_name request.user.username as account_name %}
 <button class="fx-account-btn dropdown-toggle" type="button" id="fxAccountMenu" data-bs-toggle="dropdown" aria-expanded="false"><span class="fx-avatar" aria-hidden="true">{{ account_name|default:"U"|slice:":1" }}</span><span class="fx-account-name">{{ account_name|truncatechars:20 }}</span></button>
@@ -48,6 +49,9 @@
 <li><hr class="dropdown-divider"></li>
 <li><form method="post" action="{% url 'logout' %}" style="display:inline">{% csrf_token %}<button type="submit" class="dropdown-item" style="background:none;border:0;cursor:pointer"><i class="fa fa-sign-out-alt me-2" aria-hidden="true"></i>Logout</button></form></li>
 </ul></div>
+{% else %}
+<div class="fx-account-wrap ms-lg-3" style="display:flex;gap:.5rem;align-items:center"><a href="{% url 'login' %}" class="nav-link">Log in</a><a href="{% url 'user_registration' %}" class="fx-account-btn" style="text-decoration:none">Create account</a></div>
+{% endif %}
 </div></div></nav>
 
 <nav class="fx-bottom-nav" aria-label="Mobile navigation">

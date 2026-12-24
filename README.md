@@ -2,7 +2,7 @@
 
 Fixora is a full-stack Django web app for booking home services like cleaning, plumbing, AC repair, carpentry, and painting. Customers book a service, a matching available professional is assigned automatically, and admins manage the platform.
 
-> **Status:** Deployment-ready with Render configuration included. Public deployment is pending.
+> **Live:** [fixora-e0aj.onrender.com](https://fixora-e0aj.onrender.com/)
 
 ## Features
 
@@ -21,7 +21,7 @@ Fixora is a full-stack Django web app for booking home services like cleaning, p
 - **Database:** Supabase Postgres (SQLite for local development)
 - **Email:** Gmail SMTP
 - **Server:** Gunicorn, WhiteNoise
-- **Deployment:** Render (configuration prepared)
+- **Deployment:** Render
 
 ## Local Setup
 
