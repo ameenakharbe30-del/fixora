@@ -398,11 +398,21 @@ class bookservice(LoginRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
     def get(self,request,id):
         services = ServiceCatogarys.objects.get(id=id)
-        cities=City.objects.all()
-        print(services.Name)
+        default_city = City.objects.filter(name__iexact='Bhiwandi').first()
+        if default_city is None:
+            country, _ = Country.objects.get_or_create(name='India')
+            state, _ = State.objects.get_or_create(
+                country=country, name='Maharashtra'
+            )
+            default_city = City.objects.create(state=state, name='Bhiwandi')
+        cities = sorted(
+            City.objects.all(),
+            key=lambda city: (city.id != default_city.id, city.name.lower()),
+        )
         context = {
             'services': services,
             'cities': cities,
+            'default_city_id': default_city.id,
         }
 
         return render(request,'userpages/servicebook.html',context)

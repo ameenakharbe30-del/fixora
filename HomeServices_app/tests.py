@@ -280,9 +280,6 @@ class StarterServicesAndHomepageTests(TestCase):
     def test_booking_page_renders_photo_price_and_preserves_post_contract(self):
         call_command("seed_services", stdout=StringIO())
         service = ServiceCatogarys.objects.get(Name="AC Repair")
-        country = Country.objects.create(name="India")
-        state = State.objects.create(country=country, name="Maharashtra")
-        city = City.objects.create(state=state, name="Bhiwandi")
         auth_user = User.objects.create_user(
             username="booking@example.com",
             email="booking@example.com",
@@ -313,7 +310,11 @@ class StarterServicesAndHomepageTests(TestCase):
         ]:
             self.assertContains(response, field)
         self.assertContains(response, f'value="{service.id}"')
-        self.assertContains(response, f'<option value="{city.id}">Bhiwandi</option>')
+        city = City.objects.get(name="Bhiwandi")
+        self.assertContains(
+            response, f'<option value="{city.id}" selected>Bhiwandi</option>'
+        )
+        self.assertNotContains(response, "Select city")
         self.assertContains(response, "Booking details")
         self.assertContains(response, "starting price")
         for clutter in [
@@ -349,4 +350,5 @@ class StarterServicesAndHomepageTests(TestCase):
         booking = ServiceRequests.objects.get(user=profile, service=service)
         self.assertEqual(booking.Problem_Description, "AC is not cooling")
         self.assertEqual(booking.city, city)
+        self.assertEqual(booking.city.name, "Bhiwandi")
         self.assertEqual(booking.status, "pending")

@@ -105,9 +105,8 @@
             <div class="fx-field">
               <label for="fxCity">City</label>
               <select id="fxCity" name="city" required>
-                <option value="">Select city</option>
                 {% for c in cities %}
-                <option value="{{ c.id }}">{{ c.name }}</option>
+                <option value="{{ c.id }}"{% if c.id == default_city_id %} selected{% endif %}>{{ c.name }}</option>
                 {% endfor %}
               </select>
             </div>
