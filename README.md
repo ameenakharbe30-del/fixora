@@ -6,10 +6,18 @@ A full-stack home-services web app for booking cleaning, plumbing, AC repair, ca
 
 ## Screenshots
 
+## Homepage
 ![Homepage](home.png.png)
+
+## Services
 ![Services](services.png.png)
+
+## My Bookings
 ![My bookings](bookings.png.png)
+
+## Worker Dashboard
 ![Worker dashboard](worker-dashboard.png.png)
+
 
 ## Features
 
