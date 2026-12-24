@@ -1,93 +1,93 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>OTP Verification</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: linear-gradient(135deg, #4facfe, #00f2fe);
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            margin: 0;
+{% extends "auth_base.html" %}
+{% block title %}Verify your email · Fixora{% endblock %}
+{% block card_class %}narrow{% endblock %}
+
+{% block content %}
+<h1>Check your email</h1>
+<p class="subtitle">We sent a 6-digit verification code to your email address. Enter it below to activate your account.</p>
+
+{% if messages %}
+  {% for message in messages %}
+    <div class="alert {% if message.tags == 'success' %}alert-success{% elif message.tags == 'error' %}alert-error{% else %}alert-info{% endif %}" role="alert">{{ message }}</div>
+  {% endfor %}
+{% endif %}
+
+<form method="POST" id="otp-form">
+  {% csrf_token %}
+  <div class="field">
+    <label for="otp" id="otp-label">Verification code</label>
+    <!-- Real field the backend reads. With JavaScript on, the segmented
+         boxes below fill this input; without JavaScript it stays visible
+         and fully usable on its own. -->
+    <input type="text" class="otp-single" id="otp" name="otp" placeholder="------"
+           inputmode="numeric" pattern="[0-9]*" maxlength="6"
+           autocomplete="one-time-code" aria-describedby="otp-note" required>
+    <div class="otp-boxes" id="otp-boxes" role="group" aria-labelledby="otp-label">
+      <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 1" autocomplete="one-time-code">
+      <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 2">
+      <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 3">
+      <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 4">
+      <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 5">
+      <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" aria-label="Digit 6">
+    </div>
+  </div>
+  <button type="submit" class="btn btn-primary">Verify &amp; continue</button>
+</form>
+
+<p class="otp-note" id="otp-note">The code expires in 10 minutes. Check your Spam or Promotions folder if you don’t see it.</p>
+
+<form method="POST" action="{% url 'resend_otp' user_id %}">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-ghost">Resend code</button>
+</form>
+
+<p class="switch">Already verified? <a href="{% url 'login' %}">Log in</a></p>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var real = document.getElementById("otp");
+    var boxesWrap = document.getElementById("otp-boxes");
+    var boxes = Array.prototype.slice.call(boxesWrap.querySelectorAll("input"));
+    if (!real || boxes.length !== 6) return;
+
+    // Switch from the single fallback input to segmented boxes.
+    real.style.display = "none";
+    real.removeAttribute("required");
+    boxesWrap.style.display = "grid";
+    boxes[0].focus();
+
+    function sync() {
+      real.value = boxes.map(function (b) { return b.value; }).join("");
+    }
+    function fillFrom(text, start) {
+      var digits = (text || "").replace(/\D/g, "").slice(0, 6 - start);
+      digits.split("").forEach(function (d, i) { boxes[start + i].value = d; });
+      var next = Math.min(start + digits.length, 5);
+      boxes[next].focus();
+      sync();
+    }
+    boxes.forEach(function (box, i) {
+      box.addEventListener("input", function () {
+        box.value = box.value.replace(/\D/g, "").slice(-1);
+        sync();
+        if (box.value && i < 5) boxes[i + 1].focus();
+      });
+      box.addEventListener("keydown", function (e) {
+        if (e.key === "Backspace" && !box.value && i > 0) {
+          boxes[i - 1].focus();
+          boxes[i - 1].value = "";
+          sync();
+          e.preventDefault();
         }
-
-        .container {
-            background: white;
-            padding: 30px 40px;
-            border-radius: 10px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-            text-align: center;
-            width: 300px;
-        }
-
-        h2 {
-            margin-bottom: 20px;
-            color: #333;
-        }
-
-        input {
-            width: 100%;
-            padding: 10px;
-            margin-bottom: 15px;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-            outline: none;
-            font-size: 14px;
-        }
-
-        input:focus {
-            border-color: #4facfe;
-        }
-
-        button {
-            width: 100%;
-            padding: 10px;
-            background: #4facfe;
-            border: none;
-            color: white;
-            font-size: 15px;
-            border-radius: 5px;
-            cursor: pointer;
-            transition: 0.3s;
-        }
-
-        button:hover {
-            background: #007bff;
-        }
-
-        .msg {
-            margin-bottom: 10px;
-            color: red;
-            font-size: 14px;
-        }
-
-    </style>
-</head>
-<body>
-
-<div class="container">
-    <h2>OTP Verification</h2>
-
-    {% if messages %}
-        {% for message in messages %}
-            <div class="msg">{{ message }}</div>
-        {% endfor %}
-    {% endif %}
-
-    <form method="POST">
-        {% csrf_token %}
-        <input type="text" name="otp" placeholder="Enter OTP" required>
-        <button type="submit">Verify OTP</button>
-    </form>
-
-    <p style="font-size: 13px; color: #555;">The OTP expires in 10 minutes.</p>
-    <form method="POST" action="{% url 'resend_otp' user_id %}" style="margin-top: 10px;">
-        {% csrf_token %}
-        <button type="submit" style="background: white; color: #007bff; border: 1px solid #007bff;">Resend OTP</button>
-    </form>
-</div>
-
-</body>
-</html>
+      });
+      box.addEventListener("paste", function (e) {
+        e.preventDefault();
+        fillFrom((e.clipboardData || window.clipboardData).getData("text"), i);
+      });
+    });
+    document.getElementById("otp-form").addEventListener("submit", sync);
+  })();
+</script>
+{% endblock %}
