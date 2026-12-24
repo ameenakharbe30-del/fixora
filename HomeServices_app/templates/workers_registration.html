@@ -1,9 +1,11 @@
 {% extends "auth_base.html" %}
 {% block title %}Register as a worker · Fixora{% endblock %}
+{% block shell_class %}plain{% endblock %}
+{% block brand_panel %}{% endblock %}
 
 {% block content %}
 <h1>Join Fixora as a professional</h1>
-<p class="subtitle">Register to offer home services. Your account will be activated after admin approval.</p>
+<p class="approval-note">Your account will be activated after admin approval.</p>
 
 {% if msg %}<div class="alert alert-error" role="alert">{{ msg }}</div>{% endif %}
 {% if messages %}
@@ -15,71 +17,93 @@
 <form action="" method="post" enctype="multipart/form-data">
   {% csrf_token %}
 
-  <div class="field">
-    <label for="fullname">Full name</label>
-    <input type="text" id="fullname" name="fullname" placeholder="e.g. Rahul Sharma" autocomplete="name" required>
-  </div>
+  <section class="form-section">
+    <h2 class="section-label">Personal details</h2>
 
-  <div class="grid-2">
     <div class="field">
-      <label for="email">Email address</label>
-      <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" required>
+      <label for="fullname">Full name</label>
+      <input type="text" id="fullname" name="fullname" placeholder="e.g. Rahul Sharma" autocomplete="name" required>
     </div>
-    <div class="field">
-      <label for="contactnumber">Contact number</label>
-      <input type="tel" id="contactnumber" name="contactnumber" placeholder="98765 43210" autocomplete="tel" inputmode="tel" required>
-    </div>
-  </div>
 
-  <div class="grid-2">
-    <div class="field">
-      <label for="dob">Date of birth</label>
-      <input type="date" id="dob" name="dob" autocomplete="bday" required>
+    <div class="grid-2">
+      <div class="field">
+        <label for="email">Email address</label>
+        <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" required>
+      </div>
+      <div class="field">
+        <label for="contactnumber">Contact number</label>
+        <input type="tel" id="contactnumber" name="contactnumber" placeholder="98765 43210" autocomplete="tel" inputmode="tel" required>
+      </div>
     </div>
-    <div class="field">
-      <label for="city">City</label>
-      <input type="text" id="city" name="city" value="Bhiwandi" autocomplete="address-level2" required>
-    </div>
-  </div>
 
-  <div class="field">
-    <label for="designation">Service you offer</label>
-    <select id="designation" name="designation" required>
-      <option value="" disabled selected>Select service</option>
-      {% for cc in designations %}
-      <option value="{{ cc.Name }}">{{ cc.Name }}</option>
-      {% endfor %}
-      <option value="Other">Other</option>
-    </select>
-  </div>
+    <div class="grid-2">
+      <div class="field">
+        <label for="dob">Date of birth</label>
+        <input type="date" id="dob" name="dob" autocomplete="bday" required>
+      </div>
+      <div class="field">
+        <label for="city">City</label>
+        <input type="text" id="city" name="city" value="Bhiwandi" autocomplete="address-level2" required>
+      </div>
+    </div>
+  </section>
 
-  <div class="field">
-    <label for="address">Address</label>
-    <textarea id="address" name="address" rows="2" placeholder="House / flat, street, area" autocomplete="street-address" required></textarea>
-  </div>
+  <section class="form-section">
+    <h2 class="section-label">Service details</h2>
 
-  <div class="grid-2">
     <div class="field">
-      <label for="profile_pic">Profile photo</label>
-      <input type="file" id="profile_pic" name="profile_pic" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required>
-      <div class="hint">JPG, PNG or WebP, up to 5 MB.</div>
+      <label for="designation">Service you offer</label>
+      <select id="designation" name="designation" required>
+        <option value="" disabled selected>Select service</option>
+        {% for cc in designations %}
+        <option value="{{ cc.Name }}">{{ cc.Name }}</option>
+        {% endfor %}
+        <option value="Other">Other</option>
+      </select>
     </div>
-    <div class="field">
-      <label for="aadhar_card">Aadhaar card <span class="optional">(optional)</span></label>
-      <input type="file" id="aadhar_card" name="aadhar_card" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf">
-      <div class="hint">JPG, PNG, WebP or PDF, up to 5 MB.</div>
-    </div>
-  </div>
 
-  <div class="field">
-    <label for="password">Create password</label>
-    <div class="input-wrap">
-      <input type="password" id="password" name="password" placeholder="Create a password" autocomplete="new-password" required>
-      <button type="button" class="toggle-pw" data-toggle-pw="password" aria-label="Show password">Show</button>
+    <div class="field">
+      <label for="address">Address</label>
+      <textarea id="address" name="address" rows="2" placeholder="House / flat, street, area" autocomplete="street-address" required></textarea>
     </div>
-    <div class="strength" aria-hidden="true"><div class="strength-bar" id="strength-bar"></div></div>
-    <div class="hint" id="strength-hint">Use at least 8 characters with a mix of letters and numbers.</div>
-  </div>
+  </section>
+
+  <section class="form-section">
+    <h2 class="section-label">Documents</h2>
+
+    <div class="grid-2">
+      <div class="field">
+        <label class="upload-card" for="profile_pic">
+          <span class="upload-title">Profile photo</span>
+          <span class="upload-hint">JPG, PNG or WebP, up to 5 MB</span>
+          <span class="upload-name" data-upload-name>Choose file</span>
+          <input type="file" id="profile_pic" name="profile_pic" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required>
+        </label>
+      </div>
+      <div class="field">
+        <label class="upload-card" for="aadhar_card">
+          <span class="upload-title">Aadhaar card <span class="optional">(optional)</span></span>
+          <span class="upload-hint">JPG, PNG, WebP or PDF, up to 5 MB</span>
+          <span class="upload-name" data-upload-name>Choose file</span>
+          <input type="file" id="aadhar_card" name="aadhar_card" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf">
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <h2 class="section-label">Account security</h2>
+
+    <div class="field">
+      <label for="password">Create password</label>
+      <div class="input-wrap">
+        <input type="password" id="password" name="password" placeholder="Create a password" autocomplete="new-password" required>
+        <button type="button" class="toggle-pw" data-toggle-pw="password" aria-label="Show password">Show</button>
+      </div>
+      <div class="strength" aria-hidden="true"><div class="strength-bar" id="strength-bar"></div></div>
+      <div class="hint" id="strength-hint">Use at least 8 characters with a mix of letters and numbers.</div>
+    </div>
+  </section>
 
   <button type="submit" class="btn btn-primary">Register as a worker</button>
 </form>
@@ -92,6 +116,21 @@
 
 {% block scripts %}
 <script>
+  // Upload cards: show the chosen file name
+  document.querySelectorAll(".upload-card input[type=file]").forEach(function (input) {
+    input.addEventListener("change", function () {
+      var card = input.closest(".upload-card");
+      var name = card.querySelector("[data-upload-name]");
+      if (input.files && input.files.length) {
+        name.textContent = input.files[0].name;
+        card.classList.add("has-file");
+      } else {
+        name.textContent = "Choose file";
+        card.classList.remove("has-file");
+      }
+    });
+  });
+
   var pw = document.getElementById("password");
   var bar = document.getElementById("strength-bar");
   var strengthHint = document.getElementById("strength-hint");

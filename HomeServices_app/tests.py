@@ -555,6 +555,21 @@ class WorkerRegistrationTests(TestCase):
         for removed in (b'name="firstname"', b'name="lastname"', b'name="gender"',
                         b'name="cpassword"'):
             self.assertNotIn(removed, response.content)
+        # Professional centered layout: no left green brand panel or its
+        # marketing text/chips, but polished section structure remains.
+        for panel in (b'class="brand-panel"', b"Home services,", b"without the hassle",
+                      b"Verified, experienced professionals", b'class="chip"'):
+            self.assertNotIn(panel, response.content)
+        for structure in (b"auth-shell plain", b"Personal details",
+                          b"Service details", b"Documents",
+                          b"Account security", b"upload-card",
+                          b"approval-note"):
+            self.assertIn(structure, response.content)
+        # Other auth pages keep the split brand-panel layout unchanged.
+        login = self.client.get(reverse("login"))
+        self.assertEqual(login.status_code, 200)
+        self.assertIn(b'class="brand-panel"', login.content)
+        self.assertIn(b"without the hassle", login.content)
 
     def test_worker_registration_creates_pending_worker_who_cannot_login(self):
         response = self.client.post(reverse("Worker_Register"), self.payload())
