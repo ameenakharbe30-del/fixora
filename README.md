@@ -1,6 +1,8 @@
-# Fixora
+# Fixora: Home Services Booking Web App
 
-A full-stack home-services web app for booking cleaning, plumbing, AC repair, carpentry, painting, and other household services.
+A full-stack home-services web app for booking cleaning, plumbing, AC repair, carpentry, painting, and other household services. Finding reliable help for household work often means making several
+calls and asking around. Fixora brings these services together on one
+platform, so users can explore what they need and book it online.
 
 **Live demo:** [fixora-e0aj.onrender.com](https://fixora-e0aj.onrender.com/)
 
