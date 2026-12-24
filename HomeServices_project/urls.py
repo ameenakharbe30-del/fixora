@@ -15,7 +15,7 @@ Including another URLconf
 """
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.urls import path, include
 
 from HomeServices_project import settings
@@ -26,8 +26,42 @@ def healthz(request):
     return JsonResponse({"status": "ok"})
 
 
+def pwa_manifest(request):
+    return JsonResponse({
+        "name": "Fixora - Home Services",
+        "short_name": "Fixora",
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",
+        "background_color": "#ffffff",
+        "theme_color": "#0f766e",
+        "icons": [{
+            "src": "/static/fixora-icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any",
+        }],
+    }, content_type="application/manifest+json")
+
+
+def service_worker(request):
+    js = """
+self.addEventListener('install', event => self.skipWaiting());
+self.addEventListener('activate', event => event.waitUntil(clients.claim()));
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
+});
+"""
+    response = HttpResponse(js, content_type="application/javascript")
+    response["Service-Worker-Allowed"] = "/"
+    return response
+
+
 urlpatterns = [
     path('healthz/', healthz, name='healthz'),
+    path('manifest.webmanifest', pwa_manifest, name='pwa_manifest'),
+    path('sw.js', service_worker, name='service_worker'),
     path('admin/', admin.site.urls),
     path('', include('HomeServices_app.urls')),
 ]

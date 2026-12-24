@@ -4,6 +4,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="/manifest.webmanifest">
 <title>{% block title %}Fixora{% endblock %}</title>
 <link rel="stylesheet" href="{% static 'css/fixora/auth-base.css' %}">
 </head>
@@ -60,5 +62,6 @@
   });
 </script>
 {% block scripts %}{% endblock %}
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js');});}</script>
 </body>
 </html>

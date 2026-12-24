@@ -765,13 +765,15 @@ class verify_worker(AdminRequiredMixin, View):
 class manageusers(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
 
-    def post(self, request):
+    def get(self, request):
         user_data = users.objects.filter(admin__is_staff=False)
 
         return render(request, 'adminpages/View_Users.html', {
             'users': user_data
         })
 
+
+    post = get
 
 class verify_user(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
@@ -811,7 +813,7 @@ class delete_user(AdminRequiredMixin, View):
 
 class AddCountry(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
-    def post(self, request):
+    def get(self, request):
         return render(request, 'country.html')
 
     def post(self, request):
@@ -847,7 +849,7 @@ class ManageState(AdminRequiredMixin, View):
 
 class AddState(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
-    def post(self, request):
+    def get(self, request):
         country_recorsd = Country.objects.all()
         return render(request, 'state.html', {'country_recorsd': country_recorsd})
 
@@ -879,7 +881,7 @@ class managecity(AdminRequiredMixin, View):
     
 class AddCity(AdminRequiredMixin, View):
 
-    def post(self, request):
+    def get(self, request):
         states = State.objects.all()
         return render(request, 'city.html', {'state_recorsd': states})
 
@@ -913,7 +915,7 @@ class DeleteCity(AdminRequiredMixin, View):
 class AddServices(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
 
-    def post(self, request):
+    def get(self, request):
         return render(request, 'adminpages/ServiceCatogry.html')
 
     def post(self, request):
@@ -963,7 +965,7 @@ class DeleteServices(AdminRequiredMixin, View):
     
 class EditServices(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
-    def post(self, request, id):
+    def get(self, request, id):
         service = get_object_or_404(ServiceCatogarys, id=id)
         return render(request,'adminpages/ServiceCatogry.html',{'record':service})
     
@@ -991,7 +993,7 @@ class EditServices(AdminRequiredMixin, View):
 class feedback_form(UserRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
 
-    def post(self, request):
+    def get(self, request):
         current_user = request.user
         user_obj = users.objects.get(admin=current_user)
 
@@ -1347,7 +1349,7 @@ class AssignWorker(AdminRequiredMixin, View):
 class userprofile(UserRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
 
-    def post(self, request):
+    def get(self, request):
         user = request.user
 
         data, created = users.objects.get_or_create(
@@ -1367,8 +1369,10 @@ class userprofile(UserRequiredMixin, View):
         return render(request, 'userpages/user_profile.html', context)
     
 
+    post = get
+
 class admin_profile(AdminRequiredMixin, View):
-    def post(self, request):
+    def get(self, request):
         data, created = users.objects.get_or_create(
             admin=request.user,
             defaults={
@@ -1382,6 +1386,8 @@ class admin_profile(AdminRequiredMixin, View):
 
 
     
+    post = get
+
 class workerprofile(WorkerRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
     def get(self,request):
@@ -1477,7 +1483,7 @@ def edit_profile(request):
 
 
 class ContactView(View):
-    def post(self, request):
+    def get(self, request):
         return render(request, 'userpages/contact.html')
 
     def post(self, request):
@@ -1506,15 +1512,17 @@ class ContactView(View):
 
 
 class ViewContacts(AdminRequiredMixin, View):
-    def post(self, request):
+    def get(self, request):
         contacts = Contact.objects.all().order_by('-id')
         return render(request, 'adminpages/view_contacts.html', {'contacts': contacts})
 
     
 
 
+    post = get
+
 class AdminPendingRequests(AdminRequiredMixin, View):
-    def post(self, request):
+    def get(self, request):
         pending = Response.objects.filter(status=False)
         return render(request, 'adminpages/view_response.html', {
             'Response_records': pending
@@ -1522,8 +1530,10 @@ class AdminPendingRequests(AdminRequiredMixin, View):
     
 
 
+    post = get
+
 class AdminCompletedRequests(AdminRequiredMixin, View):
-    def post(self, request):
+    def get(self, request):
         completed = Response.objects.filter(status=True)
         return render(request, 'adminpages/view_response.html', {
             'Response_records': completed
@@ -1531,6 +1541,8 @@ class AdminCompletedRequests(AdminRequiredMixin, View):
 
 
 
+
+    post = get
 
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.password_validation import validate_password
@@ -1544,7 +1556,7 @@ from .forms import UserProfileForm
 
 class edit_admin_profile(AdminRequiredMixin, View):
 
-    def post(self, request):
+    def get(self, request):
         profile, _ = users.objects.get_or_create(admin=request.user)
         return render(request, 'adminpages/edit_profile.html', {'data': profile})
 

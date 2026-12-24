@@ -527,6 +527,16 @@ class MyBookingsHistoryTests(TestCase):
         self.assertContains(invalid, "valid 6-digit pincode")
         self.assertEqual(ServiceRequests.objects.count(), 0)
 
+    def test_profile_feedback_and_contact_open_with_get(self):
+        auth, _ = self.make_user("pages@example.com")
+        self.client.force_login(auth)
+        self.assertEqual(self.client.get(reverse("userprofile")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("feedback_form")).status_code, 200)
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("contact")).status_code, 200)
+        self.assertEqual(self.client.get("/manifest.webmanifest").status_code, 200)
+        self.assertEqual(self.client.get("/sw.js").status_code, 200)
+
     def test_empty_state_only_when_no_bookings(self):
         auth, _ = self.make_user("empty@example.com")
         self.client.force_login(auth)
