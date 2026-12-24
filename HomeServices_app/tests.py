@@ -9,7 +9,8 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import City, Country, Feedback, Response, ServiceCatogarys, ServiceRequests, State, users, workers
+from .assignment import auto_assign_booking
+from .models import AssignmentRejection, City, Country, Feedback, Response, ServiceCatogarys, ServiceRequests, State, users, workers
 
 
 @override_settings(
@@ -862,7 +863,9 @@ class WorkerDashboardTests(TestCase):
         # Two distinct clients for this worker, not three bookings.
         self.assertEqual(response.context["total_clients"], 2)
         self.assertContains(response, "AC not cooling")
-        self.assertContains(response, "Mark completed")
+        # Unaccepted task shows Accept; Mark completed appears after accepting.
+        self.assertContains(response, "Accept")
+        self.assertNotContains(response, "Mark completed")
         self.assertNotContains(response, "Other worker job")
         self.assertNotContains(response, "No requests yet")
 
@@ -938,3 +941,213 @@ class WorkerDashboardTests(TestCase):
         pending = self.make_worker("pending.worker@example.com", active=False)
         self.client.force_login(pending.admin)
         self.assertEqual(self.client.get(reverse("workers_home")).status_code, 403)
+
+
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    DEFAULT_FROM_EMAIL="fixora@example.com",
+)
+class AutoAssignmentTests(TestCase):
+    def make_worker(self, email, first_name="Ravi", designation="AC Repair",
+                    city="Bhiwandi", active=True, available=True):
+        account = User.objects.create_user(
+            username=email, email=email, password="Str0ng!Passw0rd",
+            first_name=first_name, last_name="Kumar",
+        )
+        return workers.objects.create(
+            admin=account, contact_number="9876543210", address="Addr",
+            city=city, gender="", designation=designation,
+            acc_activation=active, avalability_status=available,
+        )
+
+    def setUp(self):
+        country = Country.objects.create(name="India")
+        state = State.objects.create(country=country, name="Maharashtra")
+        self.city = City.objects.create(state=state, name="Bhiwandi")
+        self.service = ServiceCatogarys.objects.create(
+            Name="AC Repair", Description="Cooling", price=599
+        )
+        customer_auth = User.objects.create_user(
+            username="customer@example.com", email="customer@example.com",
+            password="Str0ng!Passw0rd", first_name="Asha", last_name="Patil",
+        )
+        self.customer = users.objects.create(admin=customer_auth, is_verified=True)
+        self.client.force_login(customer_auth)
+
+    def book(self, problem="AC is not cooling"):
+        return self.client.post(
+            reverse("bookservice", args=[self.service.id]),
+            {
+                "Problem_Description": problem, "House_No": "12",
+                "Address": "Test street", "contact": "9999999999",
+                "service": str(self.service.id), "city": str(self.city.id),
+                "Pincode": "421302", "landmark": "",
+            },
+        )
+
+    def test_booking_auto_assigns_matching_worker_and_emails(self):
+        worker = self.make_worker("ravi@example.com")
+        response = self.book()
+        self.assertRedirects(response, reverse("Viewappointment_history"))
+        booking = ServiceRequests.objects.get()
+        self.assertEqual(booking.status, "assigned")
+        self.assertEqual(booking.worker, worker)
+        self.assertEqual(Response.objects.filter(requests=booking).count(), 1)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["ravi@example.com"])
+        self.assertIn("New Fixora task: AC Repair", mail.outbox[0].subject)
+        self.assertIn("AC is not cooling", mail.outbox[0].body)
+        self.assertIn("9999999999", mail.outbox[0].body)
+        # Customer sees the assigned professional.
+        history = self.client.get(reverse("Viewappointment_history"))
+        self.assertContains(history, "Assigned")
+        self.assertContains(history, "Professional: Ravi Kumar")
+
+    def test_no_match_stays_pending_without_email(self):
+        self.make_worker("plumber@example.com", designation="Plumbing")
+        self.make_worker("far@example.com", city="Mumbai")
+        self.make_worker("off@example.com", available=False)
+        self.make_worker("pending@example.com", active=False)
+        self.make_worker("other@example.com", designation="Other")
+        self.book()
+        booking = ServiceRequests.objects.get()
+        self.assertEqual(booking.status, "pending")
+        self.assertIsNone(booking.worker)
+        self.assertEqual(Response.objects.count(), 0)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_matching_is_case_and_whitespace_insensitive(self):
+        worker = self.make_worker(
+            "case@example.com", designation="  ac   repair ", city=" bhiwandi "
+        )
+        self.book()
+        booking = ServiceRequests.objects.get()
+        self.assertEqual(booking.worker, worker)
+
+    def test_least_loaded_worker_wins(self):
+        busy = self.make_worker("busy@example.com", first_name="Busy")
+        free = self.make_worker("free@example.com", first_name="Free")
+        existing = ServiceRequests.objects.create(
+            user=self.customer, Problem_Description="Earlier job",
+            service=self.service, Address="Test street", city=self.city,
+            pin="421302", House_No="12", landmark="", contact="9999999999",
+            status="assigned", worker=busy,
+        )
+        Response.objects.create(requests=existing, assigned_worker=busy)
+        self.book()
+        booking = ServiceRequests.objects.exclude(pk=existing.pk).get()
+        self.assertEqual(booking.worker, free)
+
+    def test_auto_assign_is_idempotent_no_duplicate(self):
+        self.make_worker("ravi@example.com")
+        self.book()
+        booking = ServiceRequests.objects.get()
+        self.assertIsNone(auto_assign_booking(booking.id))
+        self.assertEqual(Response.objects.filter(requests=booking).count(), 1)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_worker_accepts_then_completes(self):
+        worker = self.make_worker("ravi@example.com")
+        self.book()
+        booking = ServiceRequests.objects.get()
+        task = Response.objects.get(requests=booking)
+        self.client.force_login(worker.admin)
+        dashboard = self.client.get(reverse("workers_home"))
+        self.assertContains(dashboard, "Accept")
+        # Cannot complete before accepting.
+        self.client.post(reverse("markcompleted", args=["completed", task.id]))
+        task.refresh_from_db()
+        self.assertFalse(task.status)
+        self.client.post(reverse("acceptrequest", args=["accept", task.id]))
+        booking.refresh_from_db()
+        task.refresh_from_db()
+        self.assertEqual(booking.status, "accepted")
+        self.assertIsNotNone(task.accepted_at)
+        history = self.client.get(reverse("workers_home"))
+        self.assertContains(history, "Mark completed")
+        self.client.post(reverse("markcompleted", args=["completed", task.id]))
+        booking.refresh_from_db()
+        task.refresh_from_db()
+        self.assertEqual(booking.status, "completed")
+        self.assertTrue(task.status)
+
+    def test_reject_reassigns_to_next_worker_excluding_rejecter(self):
+        first = self.make_worker("first@example.com", first_name="First")
+        second = self.make_worker("second@example.com", first_name="Second")
+        self.book()
+        booking = ServiceRequests.objects.get()
+        self.assertEqual(booking.worker, first)
+        task = Response.objects.get(requests=booking)
+        self.client.force_login(first.admin)
+        self.client.post(reverse("reject", args=["reject", task.id]))
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, "assigned")
+        self.assertEqual(booking.worker, second)
+        self.assertTrue(
+            AssignmentRejection.objects.filter(requests=booking, worker=first).exists()
+        )
+        self.assertEqual(Response.objects.filter(requests=booking).count(), 1)
+        self.assertEqual(mail.outbox[-1].to, ["second@example.com"])
+        # Second rejects too: nobody left, back to pending for admin.
+        task2 = Response.objects.get(requests=booking)
+        self.client.force_login(second.admin)
+        self.client.post(reverse("reject", args=["reject", task2.id]))
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, "pending")
+        self.assertIsNone(booking.worker)
+        self.assertEqual(Response.objects.filter(requests=booking).count(), 0)
+
+    def test_admin_manual_assign_still_works_and_emails(self):
+        worker = self.make_worker("manual@example.com", designation="Plumbing")
+        self.book()
+        booking = ServiceRequests.objects.get()
+        self.assertEqual(booking.status, "pending")
+        admin = User.objects.create_superuser(
+            username="admin@example.com", email="admin@example.com",
+            password="Str0ng!Passw0rd",
+        )
+        self.client.force_login(admin)
+        page = self.client.get(reverse("AssignWorker", args=[booking.id]))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "Plumbing")
+        mail.outbox.clear()
+        self.client.post(
+            reverse("AssignWorker", args=[booking.id]),
+            {"assigned_worker": str(worker.id)},
+        )
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, "assigned")
+        self.assertEqual(booking.worker, worker)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["manual@example.com"])
+        # Re-assigning the same worker: no duplicate, no second email.
+        self.client.post(
+            reverse("AssignWorker", args=[booking.id]),
+            {"assigned_worker": str(worker.id)},
+        )
+        self.assertEqual(Response.objects.filter(requests=booking).count(), 1)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_availability_toggle_picks_up_waiting_booking(self):
+        worker = self.make_worker("ravi@example.com", available=False)
+        self.book()
+        booking = ServiceRequests.objects.get()
+        self.assertEqual(booking.status, "pending")
+        self.client.force_login(worker.admin)
+        self.client.post(reverse("worker_availability"), {})
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, "assigned")
+        self.assertEqual(booking.worker, worker)
+        self.assertEqual(mail.outbox[-1].to, ["ravi@example.com"])
+
+    def test_email_failure_does_not_block_assignment(self):
+        from unittest.mock import patch
+        worker = self.make_worker("ravi@example.com")
+        with patch(
+            "HomeServices_app.emails.EmailMultiAlternatives.send",
+            side_effect=Exception("SMTP down"),
+        ):
+            self.book()
+        booking = ServiceRequests.objects.get()
+        self.assertEqual(booking.status, "assigned")
+        self.assertEqual(booking.worker, worker)

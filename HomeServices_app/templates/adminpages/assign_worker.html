@@ -31,7 +31,7 @@
     <option value="">Select Worker</option>
     {% for records in workers_records %}
         <option value="{{ records.id }}">
-            {{ records.admin.first_name }} - {{ records.designation }}
+            {{ records.admin.get_full_name|default:records.admin.username }} - {{ records.designation }} - {{ records.city }}{% if not records.avalability_status %} (unavailable){% endif %}
         </option>
     {% endfor %}
 </select>

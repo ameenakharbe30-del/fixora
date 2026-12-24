@@ -21,7 +21,8 @@ from django.http import HttpResponseRedirect, HttpResponse
 from django.shortcuts import get_object_or_404, render, redirect
 from django.views import View
 from django.db import transaction
-from .models import ContactMessage, Response, State, workers, users, ServiceCatogarys, Country, City, Feedback, ServiceRequests
+from .models import AssignmentRejection, ContactMessage, Response, State, workers, users, ServiceCatogarys, Country, City, Feedback, ServiceRequests
+from .assignment import assign_waiting_bookings, auto_assign_booking, manual_assign_booking
 from .emails import send_worker_activation_email
 from .forms import stateform
 from django.shortcuts import render, redirect
@@ -541,12 +542,23 @@ class bookservice(UserRequiredMixin, View):
         )
         service_request.save()
 
-
-        messages.success(
-            request,
-            f"Booking confirmed for {service_id.Name}. "
-            "Status: Pending — a professional will be assigned soon.",
-        )
+        assigned_worker = auto_assign_booking(service_request.id, request=request)
+        if assigned_worker is not None:
+            worker_name = (
+                assigned_worker.admin.get_full_name().strip()
+                or assigned_worker.admin.username
+            )
+            messages.success(
+                request,
+                f"Booking confirmed for {service_id.Name}. "
+                f"Professional assigned: {worker_name}.",
+            )
+        else:
+            messages.success(
+                request,
+                f"Booking confirmed for {service_id.Name}. "
+                "Status: Pending — a professional will be assigned soon.",
+            )
         return redirect('Viewappointment_history')
 
 class admmin_home(AdminRequiredMixin, View):
@@ -605,6 +617,9 @@ class worker_availability(WorkerRequiredMixin, View):
         worker = get_object_or_404(workers, admin=request.user, acc_activation=True)
         worker.avalability_status = not worker.avalability_status
         worker.save(update_fields=['avalability_status', 'updated_at'])
+        if worker.avalability_status:
+            # Pick up waiting bookings that match now-available workers.
+            assign_waiting_bookings(request=request)
         messages.success(
             request,
             "You are now available for work." if worker.avalability_status
@@ -651,12 +666,15 @@ class verify_worker(AdminRequiredMixin, View):
                         "Worker verified successfully, but the activation email "
                         "could not be sent. Check email settings/logs.",
                     )
+                if not was_active:
+                    assign_waiting_bookings(request=request)
            else:
                 messages.error(request, "Cannot verify: Aadhaar not uploaded ❌")
 
         elif action == 'activate':
             worker.avalability_status = True
             worker.save()
+            assign_waiting_bookings(request=request)
 
         elif action == 'deactivate':
             worker.avalability_status = False
@@ -1042,28 +1060,65 @@ class viewrequests(AdminRequiredMixin, View):
         return render(request,'adminpages/View_request.html',context)
     
 class acceptrequest(WorkerRequiredMixin, View):
+    """Worker accepts/rejects a task assigned to them (POST, own tasks only).
+
+    The id is the Response id (as used by the request cards). Accepting
+    moves the booking to Accepted; rejecting records the rejection and
+    auto-assigns the next matching worker, or leaves it Pending for admin.
+    """
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
     def post(self,request,action,id):
-        request_records=get_object_or_404(ServiceRequests, id=id)
-        
-        if action == 'accept' and request_records.status == 'pending':
-            ServiceRequests.objects.filter(id=id).update(status='assigned')
-            assigned_worker=request.user
-            # worker_id=User.objects.get(username=assigned_worker)
-            userid = request.user.id
-            worker_id=workers.objects.get(admin=userid) 
-            response, _ = Response.objects.get_or_create(requests=request_records, assigned_worker=worker_id, defaults={'status': False})
-            ServiceRequests.objects.filter(id=id).update(worker=worker_id)
-            return HttpResponseRedirect('/WorkerViewRequests')
-        elif action == 'reject' and request_records.status == 'assigned':
-            response=Response.objects.filter(requests=request_records, assigned_worker__admin=request.user).first()
-            if response is not None:
-                ServiceRequests.objects.filter(id=id).update(status='pending', worker=None)
-                response.delete()
+        response_record = get_object_or_404(
+            Response, id=id, assigned_worker__admin=request.user
+        )
+        booking = response_record.requests
+        if action == 'accept':
+            if (
+                not response_record.status
+                and booking.status in ('assigned', 'accepted')
+            ):
+                if response_record.accepted_at is None:
+                    response_record.accepted_at = timezone.now()
+                    response_record.save(update_fields=['accepted_at'])
+                if booking.status != 'accepted':
+                    booking.status = 'accepted'
+                    booking.save(update_fields=['status'])
+                messages.success(request, "Task accepted.")
+        elif action == 'reject':
+            return _reject_assignment(request, response_record)
+        return HttpResponseRedirect('/WorkerpendingTask')
 
 
-            return HttpResponseRedirect('/WorkerViewRequests')
-        return HttpResponseRedirect('/WorkerViewRequests')
+def _reject_assignment(request, response_record):
+    booking = response_record.requests
+    if response_record.status or booking.status in ('completed', 'cancelled'):
+        messages.error(request, "This task can no longer be rejected.")
+        return HttpResponseRedirect('/WorkerpendingTask')
+    with transaction.atomic():
+        locked = (
+            ServiceRequests.objects.select_for_update()
+            .filter(pk=booking.pk)
+            .first()
+        )
+        AssignmentRejection.objects.get_or_create(
+            requests=locked, worker=response_record.assigned_worker
+        )
+        response_record.delete()
+        locked.worker = None
+        locked.status = 'pending'
+        locked.save(update_fields=['worker', 'status'])
+    next_worker = auto_assign_booking(booking.id, request=request)
+    if next_worker is not None:
+        messages.success(
+            request, "Task rejected and reassigned to another professional."
+        )
+    else:
+        messages.success(
+            request,
+            "Task rejected. It is pending again for admin assignment.",
+        )
+    return HttpResponseRedirect('/WorkerpendingTask')
+
 
 class viewresponse(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
@@ -1125,6 +1180,10 @@ class Viewappointment_history(UserRequiredMixin, View):
                 booking.response and booking.response.status
             ):
                 booking.display_status = 'completed'
+            elif booking.status == 'accepted' or (
+                booking.response and booking.response.accepted_at
+            ):
+                booking.display_status = 'accepted'
             elif booking.status == 'assigned' or booking.worker_id or booking.response:
                 booking.display_status = 'assigned'
             else:
@@ -1133,7 +1192,9 @@ class Viewappointment_history(UserRequiredMixin, View):
             booking.assigned_worker = booking.worker or (
                 booking.response.assigned_worker if booking.response else None
             )
-            booking.can_cancel = booking.display_status in ('pending', 'assigned')
+            booking.can_cancel = booking.display_status in (
+                'pending', 'assigned', 'accepted'
+            )
         return render(
             request,
             'userpages/appointment_history.html',
@@ -1161,42 +1222,54 @@ class CancelRequest(LoginRequiredMixin, View):
             booking.status = 'cancelled'
             booking.save(update_fields=['status'])
             messages.success(request, "Booking cancelled.")
+            # The worker's capacity freed up; offer waiting bookings.
+            assign_waiting_bookings(request=request)
         return HttpResponseRedirect(redirect_to)
 
 
 class AssignWorker(AdminRequiredMixin, View):
-    def post(self, request, id):
-        # Fetch the specific service request
+    """Admin manual assignment (also the fallback when auto-assign
+    finds no matching worker)."""
+    def get(self, request, id):
         req = get_object_or_404(ServiceRequests, id=id)
-        
-        # Fetch all workers to display in dropdown
-        workers_records = workers.objects.all()
-        
-        context = {
+        workers_records = (
+            workers.objects.filter(acc_activation=True)
+            .select_related('admin')
+            .order_by('-avalability_status', 'designation', 'admin__first_name', 'id')
+        )
+        return render(request, 'adminpages/assign_worker.html', {
             'req': req,
             'workers_records': workers_records,
-        }
-        return render(request, 'adminpages/assign_worker.html', context)
+        })
 
     def post(self, request, id):
-        # Get the selected worker id from POST data
         worker_id = request.POST.get('assigned_worker')
         req = get_object_or_404(ServiceRequests, id=id)
-        assigned_worker = get_object_or_404(workers, id=worker_id, acc_activation=True)
-
-        # Update the ServiceRequest to mark it as assigned
-        req.worker = assigned_worker 
-        req.status = 'assigned'
-        req.save()
-
-        Response.objects.update_or_create(
-            requests=req,
-            defaults={'assigned_worker': assigned_worker, 'status': False},
+        assigned_worker, newly_assigned = manual_assign_booking(
+            req.id, worker_id, request=request
         )
-
-        # Redirect to the view responses page
+        if assigned_worker is None:
+            messages.error(
+                request,
+                "Could not assign. Choose an activated worker for an "
+                "open booking.",
+            )
+            return redirect('AssignWorker', id=req.id)
+        worker_name = (
+            assigned_worker.admin.get_full_name().strip()
+            or assigned_worker.admin.username
+        )
+        if newly_assigned:
+            messages.success(
+                request,
+                f"Assigned to {worker_name}. New-task email sent to "
+                f"{assigned_worker.admin.email}.",
+            )
+        else:
+            messages.info(request, f"Already assigned to {worker_name}.")
         return redirect('/viewresponse')
-        
+
+
 class userprofile(UserRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
 
@@ -1250,31 +1323,35 @@ class workerprofile(WorkerRequiredMixin, View):
 class markcompleted(WorkerRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
     def post(self, request, action, id):
-        try:
-            if action == 'completed':
-                Response.objects.filter(id=id, status=False, assigned_worker__admin=request.user).update(status=True)
-                print("Response status updated successfully.")
+        response_record = get_object_or_404(
+            Response, id=id, assigned_worker__admin=request.user
+        )
+        booking = response_record.requests
+        if action == 'completed' and not response_record.status:
+            if booking.status == 'cancelled':
+                messages.error(request, "This booking was cancelled.")
+            elif response_record.accepted_at is None:
+                messages.error(
+                    request, "Please accept the task before marking it completed."
+                )
             else:
-                print("Action not 'completed' or status is already True.")
-
-            return HttpResponseRedirect('/WorkerpendingTask')
-        except Response.DoesNotExist:
-            print(f"Response with id {id} does not exist.")
-            return HttpResponse(status=404)
-        except Exception as e:
-            print(f"An error occurred: {str(e)}")
-            return HttpResponse(status=500)
+                with transaction.atomic():
+                    response_record.status = True
+                    response_record.save(update_fields=['status'])
+                    booking.status = 'completed'
+                    booking.save(update_fields=['status'])
+                messages.success(request, "Task marked completed.")
+                # Capacity freed up; offer waiting bookings.
+                assign_waiting_bookings(request=request)
+        return HttpResponseRedirect('/WorkerpendingTask')
 
 class reject(WorkerRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
     def post(self,request,action,id):
-        response_record = get_object_or_404(Response, id=id, assigned_worker__admin=request.user)
-        request_record = response_record.requests
-        r_id=request_record.id
-        ServiceRequests.objects.filter(id=r_id).update(status='pending', worker=None)
-    
-        response_record.delete()
-        return HttpResponseRedirect('/WorkerpendingTask')
+        response_record = get_object_or_404(
+            Response, id=id, assigned_worker__admin=request.user
+        )
+        return _reject_assignment(request, response_record)
 
 
 

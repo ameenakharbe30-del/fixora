@@ -1,10 +1,11 @@
 from django.contrib import admin, messages
 from django.utils.html import format_html
 
+from .assignment import assign_waiting_bookings, manual_assign_booking
 from .emails import send_worker_activation_email
 
 from .models import (
-    AdminProfile, City, Contact, ContactMessage, Country, Feedback, Response,
+    AdminProfile, AssignmentRejection, City, Contact, ContactMessage, Country, Feedback, Response,
     ServiceCatogarys, ServiceRequests, State, users, workers,
 )
 
@@ -56,6 +57,7 @@ class WorkerAdmin(admin.ModelAdmin):
                     "Check the email settings/logs and inform the worker manually.",
                     level=messages.WARNING,
                 )
+            assign_waiting_bookings(request=request)
 
     def save_formset(self, request, form, formset, change):
         # Changelist list_editable saves through a formset, not save_model,
@@ -87,6 +89,11 @@ class WorkerAdmin(admin.ModelAdmin):
                         "Check the email settings/logs and inform the worker manually.",
                         level=messages.WARNING,
                     )
+        if any(
+            instance.acc_activation and not was_active.get(instance.pk, False)
+            for instance in instances
+        ):
+            assign_waiting_bookings(request=request)
 
     @admin.action(description="Approve selected workers")
     def approve_workers(self, request, queryset):
@@ -124,6 +131,8 @@ class WorkerAdmin(admin.ModelAdmin):
                 "The worker(s) are still activated; check email settings/logs.",
                 level=messages.WARNING,
             )
+        if approved:
+            assign_waiting_bookings(request=request)
 
     def aadhar_card_preview(self, obj):
         if obj.aadhar_card:
@@ -148,6 +157,33 @@ class ServiceRequestAdmin(admin.ModelAdmin):
     list_filter = ("status", "service", "city", "dateofrequest")
     readonly_fields = ("dateofrequest",)
     date_hierarchy = "dateofrequest"
+
+    def save_model(self, request, obj, form, change):
+        old_worker_id = None
+        if change and obj.pk:
+            old_worker_id = (
+                ServiceRequests.objects.filter(pk=obj.pk)
+                .values_list("worker_id", flat=True)
+                .first()
+            )
+        super().save_model(request, obj, form, change)
+        if obj.worker_id and obj.worker_id != old_worker_id:
+            # Manual assignment from Django admin: sync the worker task
+            # and email the worker, same as the custom assign page.
+            worker, newly_assigned = manual_assign_booking(
+                obj.pk, obj.worker_id, request=request
+            )
+            if worker is not None and newly_assigned:
+                self.message_user(
+                    request,
+                    f"Assigned to {worker.admin.email}; new-task email sent.",
+                    level=messages.SUCCESS,
+                )
+        elif not obj.worker_id and old_worker_id:
+            Response.objects.filter(requests=obj, status=False).delete()
+            if obj.status in ("assigned", "accepted"):
+                obj.status = "pending"
+                obj.save(update_fields=["status"])
 
 
 @admin.register(Response)
@@ -204,3 +240,11 @@ class CityAdmin(admin.ModelAdmin):
 class AdminProfileAdmin(admin.ModelAdmin):
     list_display = ("user", "gender")
     search_fields = ("user__username", "user__email")
+
+
+@admin.register(AssignmentRejection)
+class AssignmentRejectionAdmin(admin.ModelAdmin):
+    list_display = ("id", "requests", "worker", "created_at")
+    list_filter = ("created_at",)
+    search_fields = ("worker__admin__email",)
+    readonly_fields = ("created_at",)

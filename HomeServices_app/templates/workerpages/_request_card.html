@@ -7,8 +7,10 @@
         <span class="pill pill-done">Completed</span>
       {% elif response.requests.status == 'cancelled' %}
         <span class="pill pill-muted">Cancelled</span>
+      {% elif response.accepted_at %}
+        <span class="pill pill-done">Accepted</span>
       {% else %}
-        <span class="pill pill-pending">Pending</span>
+        <span class="pill pill-pending">Assigned</span>
       {% endif %}
     </div>
     <p class="request-problem">{{ response.requests.Problem_Description }}</p>
@@ -24,12 +26,19 @@
   <div class="request-actions">
     <a class="btn btn-ghost" href="tel:{{ response.requests.contact }}">Call {{ response.requests.contact }}</a>
     {% if not response.status and response.requests.status != 'cancelled' %}
+    {% if not response.accepted_at %}
+    <form method="post" action="{% url 'acceptrequest' action='accept' id=response.id %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primary">Accept</button>
+    </form>
+    {% else %}
     <form method="post" action="{% url 'markcompleted' action='completed' id=response.id %}">
       {% csrf_token %}
       <button type="submit" class="btn btn-primary">Mark completed</button>
     </form>
+    {% endif %}
     <form method="post" action="{% url 'reject' action='reject' id=response.id %}"
-          onsubmit="return confirm('Reject this request? It will go back to pending for reassignment.');">
+          onsubmit="return confirm('Reject this request? It will be offered to another professional.');">
       {% csrf_token %}
       <button type="submit" class="btn btn-danger-ghost">Reject</button>
     </form>

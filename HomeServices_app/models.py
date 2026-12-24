@@ -73,6 +73,7 @@ class ServiceRequests(models.Model):
         choices=[
             ('pending', 'Pending'),
             ('assigned', 'Assigned'),
+            ('accepted', 'Accepted'),
             ('completed', 'Completed'),
             ('cancelled', 'Cancelled'),
         ],
@@ -93,7 +94,28 @@ class Response(models.Model):
     requests=models.ForeignKey(ServiceRequests,on_delete=models.CASCADE)
     assigned_worker=models.ForeignKey(workers,on_delete=models.CASCADE)
     Date=models.DateField(auto_now=True)
+    # Legacy field: True once the worker marks the job completed.
     status=models.BooleanField(default=False)
+    accepted_at=models.DateTimeField(null=True, blank=True)
+
+
+class AssignmentRejection(models.Model):
+    """Workers who rejected a booking, so auto-assign does not offer it again."""
+    requests=models.ForeignKey(
+        ServiceRequests, on_delete=models.CASCADE, related_name='assignment_rejections'
+    )
+    worker=models.ForeignKey(
+        workers, on_delete=models.CASCADE, related_name='assignment_rejections'
+    )
+    created_at=models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints=[
+            models.UniqueConstraint(
+                fields=['requests', 'worker'],
+                name='unique_worker_rejection_per_booking',
+            )
+        ]
 
 
 class Feedback(models.Model):
