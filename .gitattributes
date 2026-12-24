@@ -1,0 +1,16 @@
+# Third-party libraries bundled under static/ are not Fixora's own code;
+# exclude them from GitHub language statistics.
+HomeServices_app/static/admin_assets/** linguist-vendored
+HomeServices_app/static/user_assets/lib/** linguist-vendored
+HomeServices_app/static/user_assets/scss/** linguist-vendored
+HomeServices_app/static/assets/js/** linguist-vendored
+HomeServices_app/static/assets/js/viewer-init.js linguist-vendored=false
+HomeServices_app/static/assets/css/bootstrap.min.css linguist-vendored
+HomeServices_app/static/assets/css/font-awesome.min.css linguist-vendored
+HomeServices_app/static/assets/css/aos.css linguist-vendored
+HomeServices_app/static/assets/css/viewer.css linguist-vendored
+HomeServices_app/static/assets/css/owl.carousel.min.css linguist-vendored
+HomeServices_app/static/user_assets/css/bootstrap.min.css linguist-vendored
+
+# Django migrations are generated code.
+HomeServices_app/migrations/*.py linguist-generated=true
