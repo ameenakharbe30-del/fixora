@@ -179,6 +179,10 @@ DEFAULT_FROM_EMAIL = (
     or "no-reply@fixora.local"
 )
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
+SUPPORT_EMAIL = os.environ.get("SUPPORT_EMAIL", "fixora355@gmail.com")
+# Optional public base URL used for links in emails sent without a request,
+# e.g. https://fixora.example.com (no trailing slash needed).
+SITE_URL = os.environ.get("SITE_URL", "")
 
 if os.environ.get("EMAIL_BACKEND"):
     EMAIL_BACKEND = os.environ["EMAIL_BACKEND"]

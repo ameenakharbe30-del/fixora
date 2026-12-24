@@ -619,3 +619,169 @@ class AdminSessionPersistenceTests(TestCase):
         for _ in range(3):
             self.assertEqual(self.client.get("/admin/").status_code, 200)
             self.assertEqual(self.client.get(reverse("admmin_home")).status_code, 200)
+
+
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    DEFAULT_FROM_EMAIL="fixora@example.com",
+    SUPPORT_EMAIL="fixora355@gmail.com",
+)
+class WorkerActivationEmailTests(TestCase):
+    def setUp(self):
+        self.superuser = User.objects.create_superuser(
+            username="owner@example.com", email="owner@example.com",
+            password="Str0ng!AdminPass",
+        )
+        self.client.force_login(self.superuser)
+
+    def make_worker(self, email="rahul.worker@example.com", active=False, aadhar=False):
+        account = User.objects.create_user(
+            username=email, email=email, password="Str0ng!Passw0rd",
+            first_name="Rahul", last_name="Sharma",
+        )
+        return workers.objects.create(
+            admin=account, contact_number="9876543210", address="Addr",
+            city="Bhiwandi", gender="", designation="AC Repair",
+            profile_pic="workers_pic/rahul.png",
+            aadhar_card="aadhar_cards/rahul.pdf" if aadhar else None,
+            acc_activation=active,
+        )
+
+    def _png(self):
+        from io import BytesIO
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+        buf = BytesIO()
+        Image.new("RGB", (10, 10), "teal").save(buf, format="PNG")
+        return SimpleUploadedFile("rahul.png", buf.getvalue(), content_type="image/png")
+
+    def admin_change_data(self, worker, active=True):
+        data = {
+            "admin": str(worker.admin_id),
+            "contact_number": worker.contact_number,
+            "dob": "",
+            "address": worker.address,
+            "city": worker.city,
+            "gender": "",
+            "designation": worker.designation,
+            "profile_pic": self._png(),
+            "_save": "Save",
+        }
+        if active:
+            data["acc_activation"] = "on"
+        data["avalability_status"] = "on"
+        return data
+
+    def test_admin_activation_sends_email_once(self):
+        worker = self.make_worker()
+        url = reverse("admin:HomeServices_app_workers_change", args=[worker.pk])
+
+        response = self.client.post(url, self.admin_change_data(worker, active=True))
+
+        self.assertEqual(response.status_code, 302)
+        worker.refresh_from_db()
+        self.assertTrue(worker.acc_activation)
+        self.assertEqual(len(mail.outbox), 1)
+        email = mail.outbox[0]
+        self.assertEqual(email.to, ["rahul.worker@example.com"])
+        self.assertEqual(email.from_email, "fixora@example.com")
+        self.assertEqual(
+            email.subject, "Your Fixora professional account is activated"
+        )
+        self.assertIn("Rahul Sharma", email.body)
+        self.assertIn("AC Repair in Bhiwandi", email.body)
+        self.assertIn("http://testserver/", email.body)
+        self.assertIn("fixora355@gmail.com", email.body)
+        self.assertEqual(email.alternatives[0][1], "text/html")
+        self.assertIn("Log in to Fixora", email.alternatives[0][0])
+
+        # Saving an already-active worker again must not resend.
+        response = self.client.post(url, self.admin_change_data(worker, active=True))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_changelist_tick_activation_sends_email(self):
+        worker = self.make_worker(email="list.worker@example.com")
+        changelist = reverse("admin:HomeServices_app_workers_changelist")
+        page = self.client.get(changelist)
+        self.assertContains(page, 'name="form-0-acc_activation"')
+        self.assertContains(page, 'name="form-0-avalability_status"')
+
+        response = self.client.post(
+            changelist,
+            {
+                "form-TOTAL_FORMS": "1",
+                "form-INITIAL_FORMS": "1",
+                "form-MIN_NUM_FORMS": "0",
+                "form-MAX_NUM_FORMS": "1000",
+                "form-0-id": str(worker.pk),
+                "form-0-acc_activation": "on",
+                "form-0-avalability_status": "on",
+                "_save": "Save",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        worker.refresh_from_db()
+        self.assertTrue(worker.acc_activation)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["list.worker@example.com"])
+
+    def test_bulk_approve_action_emails_only_newly_approved(self):
+        pending = self.make_worker(email="pending@example.com")
+        active = self.make_worker(email="active@example.com", active=True)
+        changelist = reverse("admin:HomeServices_app_workers_changelist")
+
+        response = self.client.post(
+            changelist,
+            {
+                "action": "approve_workers",
+                "_selected_action": [str(pending.pk), str(active.pk)],
+                "index": "0",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        pending.refresh_from_db()
+        self.assertTrue(pending.acc_activation)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["pending@example.com"])
+
+    def test_custom_verify_page_activation_sends_email(self):
+        worker = self.make_worker(email="verify@example.com", aadhar=True)
+        response = self.client.post(
+            reverse("verify_worker", args=["active", worker.pk])
+        )
+        self.assertRedirects(
+            response, reverse("manageworker"), fetch_redirect_response=False
+        )
+        worker.refresh_from_db()
+        self.assertTrue(worker.acc_activation)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["verify@example.com"])
+
+        # Verifying again does not duplicate the email.
+        self.client.post(reverse("verify_worker", args=["active", worker.pk]))
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_email_failure_does_not_block_activation(self):
+        from unittest.mock import patch
+
+        worker = self.make_worker(email="fail@example.com")
+        changelist = reverse("admin:HomeServices_app_workers_changelist")
+        with patch(
+            "HomeServices_app.emails.EmailMultiAlternatives.send",
+            side_effect=Exception("SMTP down"),
+        ):
+            response = self.client.post(
+                changelist,
+                {
+                    "action": "approve_workers",
+                    "_selected_action": [str(worker.pk)],
+                    "index": "0",
+                },
+            )
+        self.assertEqual(response.status_code, 302)
+        worker.refresh_from_db()
+        self.assertTrue(worker.acc_activation)
+        self.assertEqual(len(mail.outbox), 0)

@@ -22,6 +22,7 @@ from django.shortcuts import get_object_or_404, render, redirect
 from django.views import View
 from django.db import transaction
 from .models import ContactMessage, Response, State, workers, users, ServiceCatogarys, Country, City, Feedback, ServiceRequests
+from .emails import send_worker_activation_email
 from .forms import stateform
 from django.shortcuts import render, redirect
 
@@ -612,9 +613,22 @@ class verify_worker(AdminRequiredMixin, View):
 
         if action in ('verify', 'active'):
            if worker.aadhar_card:
+                was_active = worker.acc_activation
                 worker.acc_activation = True
-                worker.save()
-                messages.success(request, "Worker verified successfully ✅")
+                worker.save(update_fields=["acc_activation", "updated_at"])
+                if was_active:
+                    messages.success(request, "Worker is already verified.")
+                elif send_worker_activation_email(worker, request=request):
+                    messages.success(
+                        request,
+                        f"Worker verified successfully. Activation email sent to {worker.admin.email}.",
+                    )
+                else:
+                    messages.warning(
+                        request,
+                        "Worker verified successfully, but the activation email "
+                        "could not be sent. Check email settings/logs.",
+                    )
            else:
                 messages.error(request, "Cannot verify: Aadhaar not uploaded ❌")
 

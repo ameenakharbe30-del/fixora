@@ -25,7 +25,8 @@ class workers(models.Model):
     dob = models.DateField(null=True, blank=True)
     address = models.TextField()
     city=models.CharField(max_length=255)
-    gender = models.CharField(max_length=250)
+    # Not asked at worker registration; keep optional so admin can save.
+    gender = models.CharField(max_length=250, blank=True)
     designation=models.CharField(max_length=255)
     profile_pic=models.FileField(upload_to='workers_pic/')
     aadhar_card = models.FileField(upload_to='aadhar_cards/', null=True, blank=True)
