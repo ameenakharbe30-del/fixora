@@ -153,7 +153,10 @@ STORAGES = {
         "BACKEND": (
             "django.contrib.staticfiles.storage.StaticFilesStorage"
             if DEBUG
-            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+            # Compressed (not manifest) storage: vendored JS libraries
+            # reference .map files that are not in the repo, which makes
+            # manifest collectstatic fail and would break the deploy build.
+            else "whitenoise.storage.CompressedStaticFilesStorage"
         )
     },
 }

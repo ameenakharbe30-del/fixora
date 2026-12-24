@@ -15,11 +15,19 @@ Including another URLconf
 """
 from django.conf.urls.static import static
 from django.contrib import admin
+from django.http import JsonResponse
 from django.urls import path, include
 
 from HomeServices_project import settings
 
+
+def healthz(request):
+    """Lightweight health check for the hosting provider (no DB hit)."""
+    return JsonResponse({"status": "ok"})
+
+
 urlpatterns = [
+    path('healthz/', healthz, name='healthz'),
     path('admin/', admin.site.urls),
     path('', include('HomeServices_app.urls')),
 ]
