@@ -1,0 +1,38 @@
+{% comment %}One assigned request. Expects `response` (a Response row).{% endcomment %}
+<article class="request-card card">
+  <div class="request-main">
+    <div class="request-top">
+      <h3>{{ response.requests.service.Name }}</h3>
+      {% if response.status %}
+        <span class="pill pill-done">Completed</span>
+      {% elif response.requests.status == 'cancelled' %}
+        <span class="pill pill-muted">Cancelled</span>
+      {% else %}
+        <span class="pill pill-pending">Pending</span>
+      {% endif %}
+    </div>
+    <p class="request-problem">{{ response.requests.Problem_Description }}</p>
+    <p class="request-meta">
+      {{ response.requests.user.admin.get_full_name|default:"Customer" }}
+      · {{ response.requests.city.name }}
+      · {{ response.requests.dateofrequest|date:"d M Y" }}
+    </p>
+    <p class="request-meta">
+      {{ response.requests.House_No }}{% if response.requests.House_No %}, {% endif %}{{ response.requests.Address }}{% if response.requests.landmark %} · {{ response.requests.landmark }}{% endif %} · {{ response.requests.pin }}
+    </p>
+  </div>
+  <div class="request-actions">
+    <a class="btn btn-ghost" href="tel:{{ response.requests.contact }}">Call {{ response.requests.contact }}</a>
+    {% if not response.status and response.requests.status != 'cancelled' %}
+    <form method="post" action="{% url 'markcompleted' action='completed' id=response.id %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primary">Mark completed</button>
+    </form>
+    <form method="post" action="{% url 'reject' action='reject' id=response.id %}"
+          onsubmit="return confirm('Reject this request? It will go back to pending for reassignment.');">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger-ghost">Reject</button>
+    </form>
+    {% endif %}
+  </div>
+</article>

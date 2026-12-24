@@ -1,106 +1,77 @@
 {% extends "workerpages/worker_header_footer.html" %}
-{% load static %}
-
-{% block content %}
-<section class="vh-100" style="background-color: #f4f5f7;">
-  <div class="container py-5 h-100">
-    <div class="row d-flex justify-content-center align-items-center h-100">
-      <div class="col-12 col-md-10 col-lg-6">
-
-        <div class="card" style="border-radius: .5rem; background-color: #a1f6ff;">
-          <div class="row g-0">
-
-            <!-- LEFT SIDE: Avatar & Basic Info -->
-            <div class="col-md-4 text-center p-3">
-              {% if data.profile_pic %}
-                <img src="{{ data.profile_pic.url }}" class="img-fluid my-4 rounded-circle" style="width: 120px;">
-              {% else %}
-                <img src="{% static 'user_assets/img/default-user.png' %}" class="img-fluid my-4 rounded-circle" style="width: 120px;">
-              {% endif %}
-              <h5 style="color: #2c7a7b;">{{ data.admin.first_name }} {{ data.admin.last_name }}</h5>
-              <p style="color: black;">{{ data.designation }}</p>
-            </div>
-
-            <!-- RIGHT SIDE: Editable Info & Save -->
-            <div class="col-md-8">
-              <div class="card-body p-4">
-
-                <h6>Profile Information</h6>
-                <hr class="mt-0 mb-4">
-
-
-
-
-
-<form method="POST" enctype="multipart/form-data">
-    {% csrf_token %}
-
-    <label>First Name</label>
-    <input type="text" value="{{ data.admin.first_name }}" readonly class="form-readonly">
-
-    <label>Last Name</label>
-    <input type="text" value="{{ data.admin.last_name }}" readonly class="form-readonly">
-
-    <label>Email</label>
-    <input type="email" value="{{ data.admin.email }}" readonly class="form-readonly">
-
-    <label>Contact Number</label>
-    <input type="text" name="contact_number" value="{{ data.contact_number }}">
-
-    <label>Address</label>
-    <input type="text" name="address" value="{{ data.address }}">
-
-    <label>Profile Picture</label>
-    <input type="file" name="profile_pic">
-
-    <button type="submit" class="btn btn-primary mt-3">Save</button>
-</form>
-
+{% block title %}Profile{% endblock %}
+{% block extra_head %}
 <style>
-    .form-readonly {
-        background-color: #f0f0f0;  /* light grey */
-        color: #555;                /* slightly dim text */
-        border: 1px solid #ccc;
-        cursor: not-allowed;
-    }
-
-    input[type="text"], input[type="email"], input[type="file"] {
-        width: 100%;
-        padding: 8px 12px;
-        margin-bottom: 12px;
-        border-radius: 5px;
-        border: 1px solid #ccc;
-        box-sizing: border-box;
-    }
-
-    button {
-        padding: 10px 20px;
-        border: none;
-        border-radius: 5px;
-        background-color: #2c7a7b;
-        color: white;
-        cursor: pointer;
-    }
-
-    button:hover {
-        background-color: #215959;
-    }
+  .profile-card{max-width:720px;padding:28px}
+  .profile-head{display:flex;align-items:center;gap:18px;padding-bottom:22px;
+    border-bottom:1px solid var(--line);margin-bottom:22px}
+  .profile-head .avatar{width:72px;height:72px;font-size:28px}
+  .profile-head h1{margin:0;font-size:24px;letter-spacing:-.02em}
+  .profile-head p{margin:3px 0 0;color:var(--muted)}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field.full{grid-column:1/-1}
+  .field label{font-weight:600;font-size:13.5px}
+  .field input{padding:11px 13px;border:1px solid var(--line);border-radius:10px;
+    font:inherit;font-size:16px;background:#fff;color:var(--ink);width:100%}
+  .field input:focus{outline:2px solid var(--teal);outline-offset:0;border-color:var(--teal)}
+  .field input[readonly]{background:var(--bg);color:var(--muted)}
+  .profile-actions{margin-top:24px;display:flex;gap:10px;flex-wrap:wrap}
+  @media (max-width:640px){
+    .profile-card{padding:22px 18px}
+    .fields{grid-template-columns:1fr}
+    .profile-actions .btn{flex:1;padding:12px 16px}
+  }
 </style>
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Profile</h1>
+</div>
 
+<form class="profile-card card" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <div class="profile-head">
+    <span class="avatar" aria-hidden="true">
+      {% if data.profile_pic %}<img src="{{ data.profile_pic.url }}" alt="">{% else %}{{ data.admin.first_name|first|default:"F"|upper }}{% endif %}
+    </span>
+    <span>
+      <h1>{{ data.admin.get_full_name|default:data.designation }}</h1>
+      <p>{{ data.designation }}{% if data.city %} · {{ data.city }}{% endif %}</p>
+      <p>{% if data.avalability_status %}<span class="pill pill-done">Available</span>{% else %}<span class="pill pill-muted">Unavailable</span>{% endif %}</p>
+    </span>
+  </div>
 
-
-
-
-
-
-              </div>
-            </div>
-
-          </div>
-        </div>
-
-      </div>
+  <div class="fields">
+    <div class="field">
+      <label for="firstName">First name</label>
+      <input id="firstName" type="text" value="{{ data.admin.first_name }}" readonly>
+    </div>
+    <div class="field">
+      <label for="lastName">Last name</label>
+      <input id="lastName" type="text" value="{{ data.admin.last_name }}" readonly>
+    </div>
+    <div class="field full">
+      <label for="email">Email</label>
+      <input id="email" type="email" value="{{ data.admin.email }}" readonly>
+    </div>
+    <div class="field">
+      <label for="contact">Contact number</label>
+      <input id="contact" type="tel" name="contact_number" value="{{ data.contact_number }}" autocomplete="tel">
+    </div>
+    <div class="field">
+      <label for="photo">Profile photo</label>
+      <input id="photo" type="file" name="profile_pic" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+    </div>
+    <div class="field full">
+      <label for="address">Address</label>
+      <input id="address" type="text" name="address" value="{{ data.address }}" autocomplete="street-address">
     </div>
   </div>
-</section>
+
+  <div class="profile-actions">
+    <button type="submit" class="btn btn-primary">Save changes</button>
+    <a class="btn btn-ghost" href="{% url 'workers_home' %}">Back to dashboard</a>
+  </div>
+</form>
 {% endblock %}

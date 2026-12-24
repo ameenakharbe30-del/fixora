@@ -578,21 +578,43 @@ class workers_home(WorkerRequiredMixin, View):
         if not workers.objects.filter(admin=request.user).exists():
             return HttpResponse("Unauthorized", status=403)
 
-        worker = workers.objects.get(admin=request.user)
+        worker = workers.objects.select_related('admin').get(admin=request.user)
 
         assigned_responses = Response.objects.filter(assigned_worker=worker)
 
-        total_requests = assigned_responses.count()
-        completed_requests = assigned_responses.filter(status=True).count()
-        pending_requests = assigned_responses.filter(status=False).count()
-
         context = {
-            'total_requests': total_requests,
-            'completed_requests': completed_requests,
-            'pending_requests': pending_requests,
+            'worker': worker,
+            'total_requests': assigned_responses.count(),
+            'completed_requests': assigned_responses.filter(status=True).count(),
+            'pending_requests': assigned_responses.filter(status=False).count(),
+            'total_clients': assigned_responses.values('requests__user').distinct().count(),
+            # Pending first, then newest, so the dashboard leads with work to do.
+            'recent_responses': assigned_responses.select_related(
+                'requests__service', 'requests__user__admin', 'requests__city',
+            ).order_by('status', '-requests__dateofrequest', '-id')[:5],
         }
 
         return render(request, 'workerpages/Workerhompage.html', context)
+
+
+class worker_availability(WorkerRequiredMixin, View):
+    """Let a worker toggle their own availability (POST only)."""
+    login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
+
+    def post(self, request):
+        worker = get_object_or_404(workers, admin=request.user, acc_activation=True)
+        worker.avalability_status = not worker.avalability_status
+        worker.save(update_fields=['avalability_status', 'updated_at'])
+        messages.success(
+            request,
+            "You are now available for work." if worker.avalability_status
+            else "You are now marked unavailable.",
+        )
+        from django.utils.http import url_has_allowed_host_and_scheme
+        next_url = request.POST.get('next', '')
+        if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+            return redirect(next_url)
+        return redirect('workers_home')
 
 
 
@@ -955,12 +977,11 @@ class ViewColleagues(WorkerRequiredMixin, View):
         if not workers.objects.filter(admin=request.user).exists():
             return HttpResponse("Unauthorized", status=403)
 
-        workers_records = workers.objects.all().values(
-            'admin__first_name',
-            'admin__last_name',
-            'city',
-            'designation',
-            'avalability_status'
+        # Approved colleagues only; no contact/address/document details.
+        workers_records = (
+            workers.objects.filter(acc_activation=True)
+            .select_related('admin')
+            .order_by('admin__first_name', 'admin__last_name', 'id')
         )
 
         context = {'workers_records': workers_records}
@@ -970,25 +991,41 @@ class ViewColleagues(WorkerRequiredMixin, View):
 
 class WorkerViewRequests(WorkerRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
-    def post(self, request):
-        worker_id = request.user.id
-        print("worker_id", worker_id)
-        assigned_responses = Response.objects.filter(assigned_worker__admin__id=worker_id)
-        request_records = ServiceRequests.objects.filter(response__in=assigned_responses).distinct()
 
+    def _render(self, request):
+        assigned_responses = (
+            Response.objects.filter(assigned_worker__admin=request.user)
+            .select_related('requests__service', 'requests__user__admin', 'requests__city')
+            .order_by('-requests__dateofrequest', '-id')
+        )
         context = {
-            'request_records': request_records,
+            'request_records': ServiceRequests.objects.filter(
+                response__in=assigned_responses
+            ).distinct(),
             'assigned_responses': assigned_responses,
         }
         return render(request, 'workerpages/View_request.html', context)
+
+    # Sidebar links are GET; POST kept for older forms.
+    def get(self, request):
+        return self._render(request)
+
+    def post(self, request):
+        return self._render(request)
 
 
 class viewworkerfeedbacks(WorkerRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
     def get(self,request):
-        feedback_records=Feedback.objects.filter(Employ__admin=request.user)
-        context= {
-            'feedback_records':feedback_records,
+        feedback_records = (
+            Feedback.objects.filter(Employ__admin=request.user)
+            .select_related('User')
+            .order_by('-Date', '-id')
+        )
+        average = feedback_records.aggregate(avg=models.Avg('Rating'))['avg']
+        context = {
+            'feedback_records': feedback_records,
+            'average_rating': average or 0,
         }
         return render(request,'workerpages/View_feedbacks.html',context)
 
@@ -1037,33 +1074,37 @@ class viewresponse(AdminRequiredMixin, View):
         }
         return render(request,'adminpages/view_response.html',context)
     
-class workerviewresponse(WorkerRequiredMixin, View):
-    def get(self,request):
-        worker_id = request.user.id
-
-        assigned_responses = Response.objects.filter(
-            assigned_worker__admin__id=worker_id,
-            status=False   # ✅ ONLY PENDING
+def _worker_responses(request, *, completed):
+    return (
+        Response.objects.filter(
+            assigned_worker__admin=request.user, status=completed,
         )
+        .select_related('requests__service', 'requests__user__admin', 'requests__city')
+        .order_by('-requests__dateofrequest', '-id')
+    )
 
-        return render(request,'workerpages/viewpending_task.html',{
-            'Response_records':assigned_responses
+
+class workerviewresponse(WorkerRequiredMixin, View):
+    def get(self, request):
+        return render(request, 'workerpages/viewpending_task.html', {
+            'Response_records': _worker_responses(request, completed=False),
+            'completed_only': False,
         })
-
 
 
 class WorkerCompletedTasks(WorkerRequiredMixin, View):
-    def post(self, request):
-        worker_id = request.user.id
-
-        completed_tasks = Response.objects.filter(
-            assigned_worker__admin__id=worker_id,
-            status=True
-        )
-
+    def _render(self, request):
         return render(request, 'workerpages/viewpending_task.html', {
-            'Response_records': completed_tasks
+            'Response_records': _worker_responses(request, completed=True),
+            'completed_only': True,
         })
+
+    # Dashboard/sidebar links are GET; POST kept for older forms.
+    def get(self, request):
+        return self._render(request)
+
+    def post(self, request):
+        return self._render(request)
 
 
 class Viewappointment_history(UserRequiredMixin, View):

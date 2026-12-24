@@ -50,6 +50,7 @@ urlpatterns =[
 
     path('admmin_home/', views.admmin_home.as_view(), name='admmin_home'),
     path('workers_home/', views.workers_home.as_view(), name='workers_home'),
+    path('worker-availability/', views.worker_availability.as_view(), name='worker_availability'),
 
 
    

@@ -1,0 +1,19 @@
+<style>
+  .request-list{display:flex;flex-direction:column;gap:14px}
+  .request-card{padding:20px 22px;display:flex;gap:20px;align-items:flex-start}
+  .request-main{flex:1;min-width:0}
+  .request-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .request-top h3{margin:0;font-size:16.5px;letter-spacing:-.01em}
+  .request-problem{margin:7px 0 0;overflow-wrap:anywhere}
+  .request-meta{margin:5px 0 0;color:var(--muted);font-size:13.5px;overflow-wrap:anywhere}
+  .request-actions{display:flex;flex-direction:column;gap:8px;flex:none}
+  .request-actions form{margin:0}
+  .request-actions .btn{width:100%;white-space:nowrap}
+  @media (max-width:640px){
+    .request-card{flex-direction:column;padding:18px}
+    .request-actions{flex-direction:row;flex-wrap:wrap;width:100%}
+    .request-actions .btn{width:auto;flex:1}
+    .request-actions form{flex:1}
+    .request-actions form .btn{width:100%}
+  }
+</style>

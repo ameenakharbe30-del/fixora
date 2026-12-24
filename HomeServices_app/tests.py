@@ -9,7 +9,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import City, Country, Response, ServiceCatogarys, ServiceRequests, State, users, workers
+from .models import City, Country, Feedback, Response, ServiceCatogarys, ServiceRequests, State, users, workers
 
 
 @override_settings(
@@ -785,3 +785,156 @@ class WorkerActivationEmailTests(TestCase):
         worker.refresh_from_db()
         self.assertTrue(worker.acc_activation)
         self.assertEqual(len(mail.outbox), 0)
+
+
+class WorkerDashboardTests(TestCase):
+    def make_worker(self, email, first_name="Ravi", active=True, available=True):
+        account = User.objects.create_user(
+            username=email, email=email, password="Str0ng!Passw0rd",
+            first_name=first_name, last_name="Kumar",
+        )
+        return workers.objects.create(
+            admin=account, contact_number="9876543210", address="Addr",
+            city="Bhiwandi", gender="", designation="AC Repair",
+            acc_activation=active, avalability_status=available,
+        )
+
+    def make_customer(self, email, first_name="Asha"):
+        account = User.objects.create_user(
+            username=email, email=email, password="Str0ng!Passw0rd",
+            first_name=first_name, last_name="Patil",
+        )
+        return users.objects.create(admin=account, is_verified=True)
+
+    def setUp(self):
+        country = Country.objects.create(name="India")
+        state = State.objects.create(country=country, name="Maharashtra")
+        self.city = City.objects.create(state=state, name="Bhiwandi")
+        self.service = ServiceCatogarys.objects.create(
+            Name="AC Repair", Description="Cooling", price=599
+        )
+        self.worker = self.make_worker("ravi.worker@example.com")
+        self.other_worker = self.make_worker(
+            "other.worker@example.com", first_name="Suresh"
+        )
+        self.customer = self.make_customer("asha@example.com")
+        self.customer2 = self.make_customer("meena@example.com", first_name="Meena")
+        self.client.force_login(self.worker.admin)
+
+    def assign(self, customer, worker, problem, completed=False):
+        booking = ServiceRequests.objects.create(
+            user=customer, Problem_Description=problem, service=self.service,
+            Address="Test street", city=self.city, pin="421302", House_No="12",
+            landmark="", contact="9999999999", status="assigned", worker=worker,
+        )
+        return Response.objects.create(
+            requests=booking, assigned_worker=worker, status=completed
+        )
+
+    def test_empty_dashboard_shows_zero_counts_and_empty_state(self):
+        response = self.client.get(reverse("workers_home"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["pending_requests"], 0)
+        self.assertEqual(response.context["completed_requests"], 0)
+        self.assertEqual(response.context["total_requests"], 0)
+        self.assertEqual(response.context["total_clients"], 0)
+        self.assertContains(response, "Hello, Ravi")
+        self.assertContains(response, "AC Repair · Bhiwandi")
+        self.assertContains(response, "No requests yet")
+        self.assertContains(response, "You are marked available")
+        # Shell: availability switch + POST logout, no old black sidebar markup.
+        self.assertContains(response, 'action="%s"' % reverse("worker_availability"))
+        self.assertContains(response, 'action="%s"' % reverse("logout"))
+        self.assertContains(response, "Log out")
+        self.assertNotContains(response, "soft-sidebar")
+        self.assertNotContains(response, "Requests Finished")
+
+    def test_dashboard_counts_are_scoped_to_logged_in_worker(self):
+        self.assign(self.customer, self.worker, "AC not cooling")
+        self.assign(self.customer, self.worker, "AC gas refill", completed=True)
+        self.assign(self.customer2, self.worker, "AC deep service", completed=True)
+        self.assign(self.customer2, self.other_worker, "Other worker job")
+
+        response = self.client.get(reverse("workers_home"))
+        self.assertEqual(response.context["pending_requests"], 1)
+        self.assertEqual(response.context["completed_requests"], 2)
+        self.assertEqual(response.context["total_requests"], 3)
+        # Two distinct clients for this worker, not three bookings.
+        self.assertEqual(response.context["total_clients"], 2)
+        self.assertContains(response, "AC not cooling")
+        self.assertContains(response, "Mark completed")
+        self.assertNotContains(response, "Other worker job")
+        self.assertNotContains(response, "No requests yet")
+
+    def test_sidebar_pages_render_via_get_and_stay_scoped(self):
+        self.assign(self.customer, self.worker, "Pending job here")
+        self.assign(self.customer, self.worker, "Finished job here", completed=True)
+        self.assign(self.customer2, self.other_worker, "Someone elses job")
+        Feedback.objects.create(
+            Rating=5, Description="Great work", User=self.customer.admin,
+            Employ=self.worker, Date=timezone.localdate(),
+        )
+        Feedback.objects.create(
+            Rating=1, Description="Not for Ravi", User=self.customer2.admin,
+            Employ=self.other_worker, Date=timezone.localdate(),
+        )
+
+        all_requests = self.client.get(reverse("WorkerViewRequests"))
+        self.assertEqual(all_requests.status_code, 200)
+        self.assertContains(all_requests, "Pending job here")
+        self.assertContains(all_requests, "Finished job here")
+        self.assertNotContains(all_requests, "Someone elses job")
+
+        pending = self.client.get(reverse("WorkerpendingTask"))
+        self.assertContains(pending, "Pending job here")
+        self.assertNotContains(pending, "Finished job here")
+
+        completed = self.client.get(reverse("WorkerCompletedTasks"))
+        self.assertEqual(completed.status_code, 200)
+        self.assertContains(completed, "Finished job here")
+        self.assertNotContains(completed, "Pending job here")
+
+        feedback = self.client.get(reverse("viewworkerfeedbacks"))
+        self.assertContains(feedback, "Great work")
+        self.assertContains(feedback, "5.0")
+        self.assertNotContains(feedback, "Not for Ravi")
+
+        colleagues = self.client.get(reverse("ViewColleagues"))
+        self.assertContains(colleagues, "Ravi Kumar (You)")
+        self.assertContains(colleagues, "Suresh Kumar")
+        self.assertNotContains(colleagues, "9876543210")
+
+        profile = self.client.get(reverse("workerprofile"))
+        self.assertEqual(profile.status_code, 200)
+        self.assertContains(profile, "Ravi Kumar")
+        self.assertContains(profile, 'name="contact_number"')
+
+    def test_availability_toggle_is_post_only_and_scoped(self):
+        self.assertEqual(
+            self.client.get(reverse("worker_availability")).status_code, 405
+        )
+        response = self.client.post(
+            reverse("worker_availability"), {"next": reverse("workers_home")}
+        )
+        self.assertRedirects(response, reverse("workers_home"))
+        self.worker.refresh_from_db()
+        self.other_worker.refresh_from_db()
+        self.assertFalse(self.worker.avalability_status)
+        self.assertTrue(self.other_worker.avalability_status)
+
+        dashboard = self.client.get(reverse("workers_home"))
+        self.assertContains(dashboard, "Unavailable")
+        self.assertContains(dashboard, "Turn on availability")
+
+        # Unsafe next URLs fall back to the dashboard.
+        response = self.client.post(
+            reverse("worker_availability"), {"next": "https://evil.example/"}
+        )
+        self.assertRedirects(response, reverse("workers_home"))
+        self.worker.refresh_from_db()
+        self.assertTrue(self.worker.avalability_status)
+
+    def test_pending_worker_cannot_open_dashboard(self):
+        pending = self.make_worker("pending.worker@example.com", active=False)
+        self.client.force_login(pending.admin)
+        self.assertEqual(self.client.get(reverse("workers_home")).status_code, 403)

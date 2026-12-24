@@ -1,176 +1,61 @@
 {% extends "workerpages/worker_header_footer.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block extra_head %}{% include "workerpages/_request_list_styles.html" %}
+<style>
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:30px}
+  .stat{padding:20px 22px;color:var(--ink);display:block}
+  .stat:hover{text-decoration:none;border-color:#c9d4d0}
+  .stat-value{font-size:32px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+  .stat-label{margin-top:3px;color:var(--muted);font-weight:500}
+  .stat.accent .stat-value{color:var(--teal)}
+  @media (max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:420px){.stat{padding:16px}.stat-value{font-size:27px}}
+</style>
+{% endblock %}
 {% block content %}
-<div class="d-flex">
-
-    <!-- Sidebar -->
-    <aside id="left-panel" class="left-panel soft-sidebar">
-        <nav class="navbar navbar-expand-sm navbar-light">
-            <div id="main-menu" class="main-menu collapse navbar-collapse">
-                <ul class="nav navbar-nav">
-
-                    <!-- Dashboard -->
-                    <li class="active">
-                        <a href="{% url 'workers_home' %}" class="sidebar-link">
-                            <i class="pe-7s-home me-2"></i> Dashboard
-                        </a>
-                    </li>
-
-                    <!-- Colleagues -->
-                    <li class="menu-title">Colleagues</li>
-                    <li>
-                        <a href="{% url 'ViewColleagues' %}" class="sidebar-link">
-                            <i class="pe-7s-users me-2"></i> View Colleagues
-                        </a>
-                    </li>
-
-                    <!-- Requests -->
-                    <li class="menu-title">Requests</li>
-                    <li>
-                        <a href="{% url 'WorkerViewRequests' %}" class="sidebar-link">
-                            <i class="pe-7s-note2 me-2"></i> All Requests
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{% url 'WorkerpendingTask' %}" class="sidebar-link">
-                            <i class="pe-7s-hourglass me-2"></i> Pending Tasks
-                        </a>
-                    </li>
-
-                    <!-- Feedback -->
-                    <li class="menu-title">Feedback</li>
-                    <li>
-                        <a href="{% url 'viewworkerfeedbacks' %}" class="sidebar-link">
-                            <i class="pe-7s-mail me-2"></i> Feedbacks
-                        </a>
-                    </li>
-
-                </ul>
-            </div>
-        </nav>
-    </aside>
-
-    <!-- Main Content -->
-    <div class="content px-4 py-4 flex-fill">
-
-        <div class="row g-4">
-
-            <!-- Finished Requests -->
-            <div class="col-lg-3 col-md-6">
-                <a href="{% url 'WorkerCompletedTasks' %}" class="text-decoration-none">
-                    <div class="card shadow-sm soft-bg-green hover-lift rounded-3">
-                        <div class="card-body d-flex align-items-center">
-                            <div class="fs-2 me-3 text-success">
-                                <i class="pe-7s-cash"></i>
-                            </div>
-                            <div>
-                                <h4 class="mb-1">{{ completed_requests }}</h4>
-                                <small class="text-muted">Requests Finished</small>
-                            </div>
-                        </div>
-                    </div>
-                </a>
-            </div>
-
-            <!-- Pending Requests -->
-            <div class="col-lg-3 col-md-6">
-                <a href="{% url 'WorkerpendingTask' %}" class="text-decoration-none">
-                    <div class="card shadow-sm soft-bg-yellow hover-lift rounded-3">
-                        <div class="card-body d-flex align-items-center">
-                            <div class="fs-2 me-3 text-warning">
-                                <i class="pe-7s-cart"></i>
-                            </div>
-                            <div>
-                                <h4 class="mb-1">{{ pending_requests }}</h4>
-                                <small class="text-muted">Pending Requests</small>
-                            </div>
-                        </div>
-                    </div>
-                </a>
-            </div>
-
-            <!-- Total Requests -->
-            <div class="col-lg-3 col-md-6">
-                <a href="{% url 'WorkerViewRequests' %}" class="text-decoration-none">
-                    <div class="card shadow-sm soft-bg-blue hover-lift rounded-3">
-                        <div class="card-body d-flex align-items-center">
-                            <div class="fs-2 me-3 text-primary">
-                                <i class="pe-7s-browser"></i>
-                            </div>
-                            <div>
-                                <h4 class="mb-1">{{ total_requests }}</h4>
-                                <small class="text-muted">Total Requests</small>
-                            </div>
-                        </div>
-                    </div>
-                </a>
-            </div>
-
-            <!-- Clients / Feedback -->
-            <div class="col-lg-3 col-md-6">
-                <a href="{% url 'viewworkerfeedbacks' %}" class="text-decoration-none">
-                    <div class="card shadow-sm soft-bg-purple hover-lift rounded-3">
-                        <div class="card-body d-flex align-items-center">
-                            <div class="fs-2 me-3 text-info">
-                                <i class="pe-7s-users"></i>
-                            </div>
-                            <div>
-                                <h4 class="mb-1">{{ total_users }}</h4>
-                                <small class="text-muted">Clients</small>
-                            </div>
-                        </div>
-                    </div>
-                </a>
-            </div>
-
-        </div>
-    </div>
+<div class="page-head">
+  <h1>Hello{% if current_worker.admin.first_name %}, {{ current_worker.admin.first_name }}{% endif %}</h1>
+  <p>{{ current_worker.designation }}{% if current_worker.city %} · {{ current_worker.city }}{% endif %}</p>
 </div>
 
-<!-- Soft modern styles -->
-<style>
-    /* Sidebar */
-    .soft-sidebar {
-        background-color: #f9f9f9;
-        border-right: 1px solid #e0e0e0;
-        min-height: 100vh;
-        box-shadow: 2px 0 5px rgba(0,0,0,0.05);
-    }
-    .soft-sidebar .nav-link, .soft-sidebar .sidebar-link {
-        color: #555;
-        font-weight: 500;
-        padding: 12px 20px;
-        display: flex;
-        align-items: center;
-        border-radius: 8px;
-        margin: 4px 10px;
-    }
-    .soft-sidebar .nav-link:hover, .soft-sidebar .sidebar-link:hover {
-        background-color: #e6f0ff;
-        color: #1a73e8;
-        text-decoration: none;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-    }
-    .soft-sidebar .menu-title {
-        font-size: 0.75rem;
-        text-transform: uppercase;
-        color: #999;
-        padding: 15px 20px 5px 20px;
-        letter-spacing: 1px;
-    }
-    .soft-sidebar i { font-size: 1.2rem; }
-    .soft-sidebar li.active > a {
-        background-color: #d7e9ff;
-        color: #1a73e8;
-        font-weight: 600;
-    }
+<div class="stats">
+  <a class="stat card accent" href="{% url 'WorkerpendingTask' %}">
+    <span class="stat-value" style="display:block">{{ pending_requests }}</span>
+    <span class="stat-label" style="display:block">Pending tasks</span>
+  </a>
+  <a class="stat card" href="{% url 'WorkerCompletedTasks' %}">
+    <span class="stat-value" style="display:block">{{ completed_requests }}</span>
+    <span class="stat-label" style="display:block">Completed</span>
+  </a>
+  <a class="stat card" href="{% url 'WorkerViewRequests' %}">
+    <span class="stat-value" style="display:block">{{ total_requests }}</span>
+    <span class="stat-label" style="display:block">Total requests</span>
+  </a>
+  <a class="stat card" href="{% url 'viewworkerfeedbacks' %}">
+    <span class="stat-value" style="display:block">{{ total_clients }}</span>
+    <span class="stat-label" style="display:block">Clients</span>
+  </a>
+</div>
 
-    /* Dashboard cards */
-    .soft-bg-green { background-color: #d7f3e3; }
-    .soft-bg-yellow { background-color: #fff9e6; }
-    .soft-bg-blue { background-color: #e6f0ff; }
-    .soft-bg-purple { background-color: #f3e6ff; }
+<div class="section-head">
+  <h2>Assigned requests</h2>
+  {% if recent_responses %}<a href="{% url 'WorkerViewRequests' %}">View all</a>{% endif %}
+</div>
 
-    .hover-lift:hover { transform: translateY(-5px); transition: all 0.3s ease; }
-    .card { border: none; border-radius: 12px; }
-</style>
+{% if recent_responses %}
+<div class="request-list">
+  {% for response in recent_responses %}
+    {% include "workerpages/_request_card.html" %}
+  {% endfor %}
+</div>
+{% else %}
+<div class="card empty">
+  <h2>No requests yet</h2>
+  {% if current_worker.avalability_status %}
+  <p>You are marked available. New assigned requests will appear here.</p>
+  {% else %}
+  <p>You are marked unavailable. Turn on availability from the menu to receive new requests.</p>
+  {% endif %}
+</div>
+{% endif %}
 {% endblock %}

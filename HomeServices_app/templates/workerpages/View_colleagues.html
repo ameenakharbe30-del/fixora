@@ -1,106 +1,46 @@
 {% extends "workerpages/worker_header_footer.html" %}
-{% load static %}
+{% block title %}Colleagues{% endblock %}
+{% block extra_head %}
+<style>
+  .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+  .person{padding:20px;display:flex;align-items:center;gap:14px}
+  .person .avatar{width:52px;height:52px;font-size:20px}
+  .person-name{font-weight:600;overflow-wrap:anywhere}
+  .person-meta{color:var(--muted);font-size:13.5px}
+  .person .pill{margin-left:auto;flex:none}
+</style>
+{% endblock %}
 {% block content %}
-        <div class="breadcrumbs">
-            <div class="breadcrumbs-inner">
-                <div class="row m-0">
-                    <div class="col-sm-4">
-                        <div class="page-header float-left">
-                            <div class="page-title">
-                                <h1>Colleagues</h1>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-sm-8">
-                        <div class="page-header float-right">
-                            <div class="page-title">
-                                <ol class="breadcrumb text-right">
-                                    
-                                    <li class="active">Workers Data</li>
-                                </ol>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+<div class="page-head">
+  <h1>Colleagues</h1>
+  <p>Approved Fixora professionals.</p>
+</div>
 
-        <div class="content">
-            <div class="animated fadeIn">
-                <div class="row">
-
-                    <div class="col-md-12">
-                        <div class="card">
-                            <div class="card-header">
-                                <strong class="card-title">Data Table</strong>
-                            </div>
-                            <div class="card-body">
-
-
-                                <table id="bootstrap-data-table" class="table table-responsive-md table-striped table-bordered" cellspacing="0" width="100%">
-                                    <thead>
-                                        <tr>
-                                            <th>profile_pic </th>
-                                            <th>Name </th>
-                                            <th>designation </th>
-                                           
-                                            
-                                           
-                                            <th>city</th>
-                                            <th>avalability</th>
-                                            
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                    {% for records in workers_records %}
-                                        <tr>
-<!--                                            <td>pics</td>-->
-                                            <td style="width: fit-content;">
-                                                
-                                                <div class="round-img" style="border-radius: 25%;">
-                                                    <img class="rounded-circle" src="{{records.profile_pic.url}}" alt="" style="max-width: 25%;">
-                                                </div>
-                                            </td>
-                                           <td>
-{% if records.admin.first_name %}
-    {{records.admin.first_name}} {{records.admin.last_name}}
+{% if workers_records %}
+<div class="people">
+  {% for record in workers_records %}
+  <article class="person card">
+    <span class="avatar" aria-hidden="true">
+      {% if record.profile_pic %}<img src="{{ record.profile_pic.url }}" alt="">{% else %}{{ record.admin.first_name|first|default:"F"|upper }}{% endif %}
+    </span>
+    <span>
+      <span class="person-name" style="display:block">
+        {{ record.admin.get_full_name|default:record.designation }}{% if current_worker and record.id == current_worker.id %} (You){% endif %}
+      </span>
+      <span class="person-meta" style="display:block">{{ record.designation }}{% if record.city %} · {{ record.city }}{% endif %}</span>
+    </span>
+    {% if record.avalability_status %}
+      <span class="pill pill-done">Available</span>
+    {% else %}
+      <span class="pill pill-muted">Unavailable</span>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
 {% else %}
-    {{records.admin.username}}
+<div class="card empty">
+  <h2>No colleagues yet</h2>
+  <p>Approved professionals will appear here.</p>
+</div>
 {% endif %}
-</td>
-
-                                            
-                                            <td>{{records.designation}}</td>
-                                            
-                                            
-                                            
-                                            <td>{{records.city}}</td>
-                                            <td>{{records.avalability_status}}</td>
-                                            
-
-                                        </tr>
-                                    {% endfor %}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-
-
-                </div>
-            </div>
-        </div>
-
-
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<link rel="stylesheet" href="https://cdn.datatables.net/1.11.5/css/jquery.dataTables.min.css">
-<script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
-<script type="text/javascript">
-    $(document).ready(function() {
-        $('#bootstrap-data-table').DataTable({
-            // Add options here
-        });
-    });
-</script>
-
 {% endblock %}
