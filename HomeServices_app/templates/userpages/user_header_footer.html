@@ -23,7 +23,7 @@ a{color:var(--fx-brand)}a:hover{color:var(--fx-mid)}a:focus-visible,button:focus
 .text-primary{color:var(--fx-brand)!important}.bg-primary{background:var(--fx-brand)!important}
 .btn-primary{background:var(--fx-brand);border-color:var(--fx-brand);color:#fff;font-weight:700;border-radius:12px}.btn-primary:hover,.btn-primary:focus{background:var(--fx-mid);border-color:var(--fx-mid);color:#fff}
 #spinner .spinner-grow{color:var(--fx-brand)!important}
-.fx-topbar{background:var(--fx-dark);color:#d7ece8;font-size:13px}.fx-topbar .container{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;padding-top:8px;padding-bottom:8px}.fx-topbar i{color:var(--fx-accent);margin-right:7px}.fx-topbar a{color:#fff;text-decoration:none;font-weight:600}
+.fx-topbar{background:var(--fx-dark);color:#d7ece8;font-size:13px}.fx-topbar .container{display:flex;flex-wrap:nowrap;gap:8px 28px;align-items:center;padding-top:8px;padding-bottom:8px}.fx-topbar span,.fx-topbar a{white-space:nowrap}.fx-topbar a{overflow:hidden;text-overflow:ellipsis}.fx-topbar i{color:var(--fx-accent);margin-right:7px}.fx-topbar a{color:#fff;text-decoration:none;font-weight:600}
 .fx-navbar{background:rgba(255,255,255,.97);box-shadow:0 8px 30px rgba(8,63,58,.08);padding:10px 0;z-index:1030}
 .fx-brand{display:flex;align-items:center;gap:11px;color:var(--fx-dark)!important;font-size:27px;font-weight:900;letter-spacing:-.4px;text-decoration:none}
 .fx-logo-mark{width:42px;height:42px;border-radius:12px;background:var(--fx-accent);display:grid;place-items:center;flex:none}.fx-logo-mark svg{width:23px;height:23px;stroke:var(--fx-dark)}
@@ -54,20 +54,56 @@ a{color:var(--fx-brand)}a:hover{color:var(--fx-mid)}a:focus-visible,button:focus
 .fx-footer-bottom{border-top:1px solid rgba(255,255,255,.14);padding:20px 0;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;font-size:14px;color:#a9c9c2}
 @media(max-width:991.98px){.fx-navbar .navbar-collapse{padding:14px 0 6px}.fx-account-wrap{padding:10px 0 4px}.fx-account-btn{width:100%;max-width:none}.fx-card-grid,.fx-feedback-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fx-footer-main{grid-template-columns:1fr 1fr}}
 @media(max-width:640px){.fx-topbar .fx-hours{display:none}.fx-section{padding:52px 0}.fx-card-grid,.fx-feedback-grid,.fx-footer-main{grid-template-columns:1fr}.fx-service-media{height:190px}.fx-footer-main{gap:30px;padding-top:48px}}
+
+/* Mobile navigation + app bar */
+.fx-menu-btn{display:none;width:48px;height:48px;border:1.5px solid #b9d2cc;background:var(--fx-soft);border-radius:14px;padding:0;place-items:center;flex:none;box-shadow:none}
+.fx-menu-btn:focus{box-shadow:0 0 0 4px rgba(15,118,110,.16)}
+.fx-menu-bars{display:grid;gap:5px;width:22px}.fx-menu-bars span{display:block;height:2.5px;border-radius:99px;background:var(--fx-dark);transition:transform .2s,opacity .2s}
+.fx-menu-btn[aria-expanded="true"] .fx-menu-bars span:nth-child(1){transform:translateY(7.5px) rotate(45deg)}
+.fx-menu-btn[aria-expanded="true"] .fx-menu-bars span:nth-child(2){opacity:0}
+.fx-menu-btn[aria-expanded="true"] .fx-menu-bars span:nth-child(3){transform:translateY(-7.5px) rotate(-45deg)}
+.fx-bottom-nav{display:none}
+@media(max-width:991.98px){
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .fx-navbar{padding:8px 0}.fx-navbar .container{flex-wrap:wrap}
+  .fx-brand{font-size:25px}.fx-logo-mark{width:40px;height:40px}
+  .fx-menu-btn{display:grid;margin-left:auto}
+  .fx-navbar .navbar-collapse{flex-basis:100%;margin-top:12px;background:#fff;border:1px solid var(--fx-line);border-radius:18px;box-shadow:0 18px 40px rgba(8,63,58,.13);padding:12px}
+  .fx-navbar .navbar-nav{gap:4px}.fx-navbar .nav-link{display:flex;align-items:center;min-height:50px;padding:12px 15px!important;border-radius:12px;font-size:16px}
+  .fx-account-wrap{padding:10px 0 0;margin-top:8px;border-top:1px solid #edf2f0}
+  .fx-account-btn{width:100%;max-width:none;min-height:52px;justify-content:flex-start;border-radius:13px;padding:8px 14px 8px 8px}
+  .fx-account-btn:after{margin-left:auto}
+  .fx-navbar .dropdown-menu{position:static!important;float:none;width:100%;min-width:0;margin-top:8px;box-shadow:none;background:#fbfdfc}
+  .fx-navbar .dropdown-item{display:flex;align-items:center;min-height:46px;padding:11px 12px}
+  .fx-bottom-nav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:1040;background:rgba(255,255,255,.97);border-top:1px solid var(--fx-line);box-shadow:0 -10px 30px rgba(8,63,58,.12);padding:7px 8px calc(7px + env(safe-area-inset-bottom))}
+  .fx-bottom-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;border-radius:14px;color:#5b6b68;text-decoration:none;font-size:12px;font-weight:800}
+  .fx-bottom-nav a i{font-size:19px}.fx-bottom-nav a.active{background:var(--fx-soft);color:var(--fx-dark)}
+  .fx-footer{padding-bottom:8px}
+}
+@media(max-width:640px){
+  .fx-topbar{font-size:12px}.fx-topbar .container{gap:14px;padding-top:7px;padding-bottom:7px}.fx-topbar .fx-location{display:none}
+  .fx-wrap{padding-left:16px;padding-right:16px}.fx-section{padding:48px 0}
+  .fx-section-head{margin-bottom:28px}.fx-section-head h2{font-size:31px}.fx-section-head p{font-size:16px}
+  .fx-btn{min-height:50px}.fx-service-body{padding:21px}.fx-service-foot{align-items:stretch;flex-direction:column}.fx-book{width:100%}
+  .fx-empty{padding:34px 20px}.fx-feedback-card{padding:22px}
+  .fx-footer-main{padding:46px 0 34px}.fx-footer ul{gap:8px}.fx-footer a{display:inline-flex;align-items:center;min-height:34px}
+  .fx-footer-bottom{flex-direction:column}
+}
+@media(max-width:380px){.fx-brand{font-size:23px}.fx-logo-mark{width:38px;height:38px}.fx-topbar a{font-size:11.5px}}
 </style>
 {% block extra_head %}{% endblock %}
 </head>
 <body>
 <div id="spinner" class="show bg-white position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center"><div class="spinner-grow" style="width:3rem;height:3rem" role="status"><span class="sr-only">Loading.</span></div></div>
 <div class="fx-topbar"><div class="container">
-<span><i class="fa fa-map-marker-alt" aria-hidden="true"></i>Bhiwandi, India</span>
+<span class="fx-location"><i class="fa fa-map-marker-alt" aria-hidden="true"></i>Bhiwandi, India</span>
 <span class="fx-hours"><i class="far fa-clock" aria-hidden="true"></i>Mon - Sat : 09.00 AM - 10.00 PM</span>
 <a href="mailto:fixora355@gmail.com"><i class="fa fa-envelope" aria-hidden="true"></i>fixora355@gmail.com</a>
 </div></div>
 {% with url_name=request.resolver_match.url_name %}
 <nav class="navbar navbar-expand-lg sticky-top fx-navbar" aria-label="Main navigation"><div class="container">
 <a href="{% url 'index' %}" class="navbar-brand fx-brand" aria-label="Fixora home"><span class="fx-logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg></span>Fixora</a>
-<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+<button class="navbar-toggler fx-menu-btn" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Open navigation menu"><span class="fx-menu-bars" aria-hidden="true"><span></span><span></span><span></span></span></button>
 <div class="collapse navbar-collapse" id="navbarCollapse">
 <div class="navbar-nav ms-auto">
 <a href="{% url 'index' %}" class="nav-link{% if url_name == 'index' %} active{% endif %}"{% if url_name == 'index' %} aria-current="page"{% endif %}>Home</a>
@@ -86,6 +122,13 @@ a{color:var(--fx-brand)}a:hover{color:var(--fx-mid)}a:focus-visible,button:focus
 <li><a class="dropdown-item" href="{% url 'logout' %}"><i class="fa fa-sign-out-alt me-2" aria-hidden="true"></i>Logout</a></li>
 </ul></div>
 </div></div></nav>
+
+<nav class="fx-bottom-nav" aria-label="Mobile navigation">
+<a href="{% url 'index' %}" class="{% if url_name == 'index' %}active{% endif %}"{% if url_name == 'index' %} aria-current="page"{% endif %}><i class="fa fa-home" aria-hidden="true"></i><span>Home</span></a>
+<a href="{% url 'services' %}" class="{% if url_name == 'services' or url_name == 'bookservice' %}active{% endif %}"{% if url_name == 'services' %} aria-current="page"{% endif %}><i class="fa fa-tools" aria-hidden="true"></i><span>Services</span></a>
+<a href="{% url 'Viewappointment_history' %}" class="{% if url_name == 'Viewappointment_history' %}active{% endif %}"{% if url_name == 'Viewappointment_history' %} aria-current="page"{% endif %}><i class="fa fa-calendar-check" aria-hidden="true"></i><span>Bookings</span></a>
+<a href="{% url 'userprofile' %}" class="{% if url_name == 'userprofile' %}active{% endif %}"{% if url_name == 'userprofile' %} aria-current="page"{% endif %}><i class="fa fa-user" aria-hidden="true"></i><span>Profile</span></a>
+</nav>
 {% endwith %}
 {% if messages %}<div class="fx-messages" aria-live="polite">{% for message in messages %}<div class="fx-message msg-box {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
 <main>{% block content %}{% endblock %}</main>
@@ -118,6 +161,7 @@ a{color:var(--fx-brand)}a:hover{color:var(--fx-mid)}a:focus-visible,button:focus
 <script src="/static/user_assets/lib/lightbox/js/lightbox.min.js"></script>
 <script src="/static/user_assets/js/main.js"></script>
 <script>window.setTimeout(function(){var s=document.getElementById("spinner");if(s)s.classList.remove("show");document.querySelectorAll(".msg-box").forEach(function(m){m.style.display="none";});},3500);</script>
+<script>(function(){var b=document.querySelector(".fx-menu-btn");if(!b)return;b.addEventListener("click",function(){window.setTimeout(function(){b.setAttribute("aria-label",b.getAttribute("aria-expanded")==="true"?"Close navigation menu":"Open navigation menu");},60);});})();</script>
 {% block scripts %}{% endblock %}
 </body>
 </html>
