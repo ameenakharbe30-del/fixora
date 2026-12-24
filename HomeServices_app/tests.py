@@ -9,7 +9,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import ServiceCatogarys, users
+from .models import City, Country, ServiceCatogarys, ServiceRequests, State, users
 
 
 @override_settings(
@@ -217,7 +217,9 @@ class StarterServicesAndHomepageTests(TestCase):
         home = self.client.get(reverse("index"))
         self.assertEqual(home.status_code, 200)
         self.assertContains(home, "Popular services")
-        self.assertContains(home, "Book in three easy steps")
+        self.assertNotContains(home, "Simple process")
+        self.assertNotContains(home, "Book in three easy steps")
+        self.assertNotContains(home, "How it works")
         self.assertNotContains(home, "Why choose Fixora")
         self.assertNotContains(home, "Professional workers")
         self.assertNotContains(home, "What customers say")
@@ -274,3 +276,63 @@ class StarterServicesAndHomepageTests(TestCase):
         )
         self.assertContains(services, "Mystery Help")
         self.assertContains(services, "fa fa-tools")
+
+    def test_booking_page_renders_photo_price_and_preserves_post_contract(self):
+        call_command("seed_services", stdout=StringIO())
+        service = ServiceCatogarys.objects.get(Name="AC Repair")
+        country = Country.objects.create(name="India")
+        state = State.objects.create(country=country, name="Maharashtra")
+        city = City.objects.create(state=state, name="Bhiwandi")
+        auth_user = User.objects.create_user(
+            username="booking@example.com",
+            email="booking@example.com",
+            password="<redacted>",
+        )
+        profile = users.objects.create(admin=auth_user, is_verified=True)
+        self.client.force_login(auth_user)
+
+        response = self.client.get(reverse("bookservice", args=[service.id]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Book AC Repair")
+        self.assertContains(
+            response, "https://images.pexels.com/photos/5463584/"
+        )
+        self.assertContains(response, "₹599")
+        self.assertContains(response, "Confirm booking")
+        for field in [
+            'name="csrfmiddlewaretoken"',
+            'name="Problem_Description"',
+            'name="House_No"',
+            'name="Address"',
+            'name="contact"',
+            'name="service"',
+            'name="city"',
+            'name="Pincode"',
+            'name="landmark"',
+        ]:
+            self.assertContains(response, field)
+        self.assertContains(response, f'value="{service.id}"')
+        self.assertContains(response, f'<option value="{city.id}">Bhiwandi</option>')
+
+        post_response = self.client.post(
+            reverse("bookservice", args=[service.id]),
+            {
+                "Problem_Description": "AC is not cooling",
+                "House_No": "12",
+                "Address": "Test street",
+                "contact": "9999999999",
+                "service": str(service.id),
+                "city": str(city.id),
+                "Pincode": "421302",
+                "landmark": "Near station",
+            },
+        )
+
+        self.assertRedirects(
+            post_response, reverse("index"), fetch_redirect_response=False
+        )
+        booking = ServiceRequests.objects.get(user=profile, service=service)
+        self.assertEqual(booking.Problem_Description, "AC is not cooling")
+        self.assertEqual(booking.city, city)
+        self.assertEqual(booking.status, "pending")

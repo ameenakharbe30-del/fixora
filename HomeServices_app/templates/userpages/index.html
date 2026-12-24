@@ -15,14 +15,11 @@
 .fx-mini-service{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #edf2f0}.fx-mini-icon{width:46px;height:46px;border-radius:14px;background:var(--fx-soft);color:var(--fx-brand);display:grid;place-items:center;font-size:19px;flex:none}
 .fx-mini-service strong{display:block}.fx-mini-service span{color:var(--fx-muted);font-size:14px}.fx-mini-service>i{margin-left:auto;color:#9db8b2}
 .fx-hero-panel .fx-btn{width:100%;margin-top:20px}
-.fx-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.fx-step{background:#fff;border:1px solid var(--fx-line);border-radius:20px;padding:24px;position:relative}
-.fx-step-num{width:42px;height:42px;border-radius:50%;background:var(--fx-accent);color:#3a2700;display:grid;place-items:center;font-size:18px;font-weight:900;margin-bottom:14px}
-.fx-step h3{font-weight:900;font-size:21px;margin:0 0 9px}.fx-step p{color:var(--fx-muted);line-height:1.65;margin:0}
 .fx-cta{background:linear-gradient(135deg,var(--fx-dark),var(--fx-brand));border-radius:26px;color:#fff;padding:36px 40px;display:flex;align-items:center;justify-content:space-between;gap:28px;box-shadow:var(--fx-shadow)}
 .fx-cta h2{font-size:clamp(28px,4vw,40px);font-weight:900;letter-spacing:-.6px;margin:0 0 10px}.fx-cta p{color:#d7ece8;line-height:1.65;margin:0;max-width:650px}.fx-cta .fx-btn{flex:none}
 .fx-view-all{text-align:center;margin-top:34px}
 @media(max-width:991.98px){.fx-hero-inner{grid-template-columns:1fr;padding-top:62px}}
-@media(max-width:680px){.fx-hero-inner{padding:42px 16px 68px;gap:32px}.fx-hero h1{font-size:40px;letter-spacing:-1px}.fx-hero-copy>p{font-size:17px}.fx-hero-actions{flex-direction:column}.fx-hero-actions .fx-btn{width:100%}.fx-chip{display:inline-flex;align-items:center;min-height:44px;padding:10px 15px}.fx-hero-panel{padding:22px;border-radius:22px}.fx-mini-service{min-height:68px}.fx-steps{grid-template-columns:1fr}.fx-step{padding:22px}.fx-cta{padding:30px 22px;flex-direction:column;align-items:flex-start;border-radius:24px}.fx-cta .fx-btn{width:100%}}
+@media(max-width:680px){.fx-hero-inner{padding:42px 16px 68px;gap:32px}.fx-hero h1{font-size:40px;letter-spacing:-1px}.fx-hero-copy>p{font-size:17px}.fx-hero-actions{flex-direction:column}.fx-hero-actions .fx-btn{width:100%}.fx-chip{display:inline-flex;align-items:center;min-height:44px;padding:10px 15px}.fx-hero-panel{padding:22px;border-radius:22px}.fx-mini-service{min-height:68px}.fx-cta{padding:30px 22px;flex-direction:column;align-items:flex-start;border-radius:24px}.fx-cta .fx-btn{width:100%}}
 @media(max-width:380px){.fx-hero h1{font-size:37px}.fx-hero-badge{font-size:13px}}
 </style>
 {% endblock %}
@@ -35,7 +32,7 @@
       <p>Cleaning, repairs and maintenance — book help for your home in minutes.</p>
       <div class="fx-hero-actions">
         <a class="fx-btn fx-btn-accent" href="{% url 'services' %}">Book a service <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
-        <a class="fx-btn fx-btn-light-outline" href="#how-it-works">How it works</a>
+        <a class="fx-btn fx-btn-light-outline" href="{% url 'Viewappointment_history' %}">My bookings</a>
       </div>
       <div class="fx-chips" aria-label="Popular service categories">
         <a class="fx-chip" href="{% url 'services' %}?q=Home%20Cleaning">Home Cleaning</a>
@@ -94,21 +91,6 @@
     {% endif %}
   </div>
 </section>
-
-<section class="fx-section fx-section-soft" id="how-it-works" aria-labelledby="how-heading">
-  <div class="fx-wrap">
-    <div class="fx-section-head">
-      <span class="fx-eyebrow">Simple process</span>
-      <h2 id="how-heading">Book in three easy steps</h2>
-    </div>
-    <div class="fx-steps">
-      <article class="fx-step"><div class="fx-step-num">1</div><h3>Choose a service</h3><p>Pick the help your home needs.</p></article>
-      <article class="fx-step"><div class="fx-step-num">2</div><h3>Share the details</h3><p>Describe the job and add your address.</p></article>
-      <article class="fx-step"><div class="fx-step-num">3</div><h3>Track your booking</h3><p>Follow your request in My bookings.</p></article>
-    </div>
-  </div>
-</section>
-
 
 {% if feedbacks %}
 <section class="fx-section fx-section-soft" aria-labelledby="feedback-heading">
