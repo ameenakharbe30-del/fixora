@@ -1,52 +1,8 @@
 {% extends "userpages/user_header_footer.html" %}
+{% load static %}
 {% block title %}Book {{ services.Name }} - Fixora{% endblock %}
 {% block extra_head %}
-<style>
-.fx-booking-page{padding:48px 0 80px;background:#f7f8f7}
-.fx-booking-wrap{max-width:1040px;margin:0 auto;padding:0 20px}
-.fx-booking-back{display:inline-block;color:#5b6b68;font-size:14px;font-weight:600;text-decoration:none;margin-bottom:20px}
-.fx-booking-back:hover{color:var(--fx-brand);text-decoration:none}
-.fx-booking-page h1{font-size:36px;line-height:1.15;font-weight:650;letter-spacing:-.02em;margin:0 0 32px}
-.fx-booking-grid{display:grid;grid-template-columns:360px minmax(0,1fr);gap:28px;align-items:start}
-.fx-summary-card,.fx-form-card{background:#fff;border:1px solid #e3e8e5;border-radius:16px;box-shadow:0 1px 3px rgba(20,32,30,.04)}
-.fx-summary-card{overflow:hidden}
-.fx-booking-media{height:240px;background:#e9efec;display:grid;place-items:center;color:#8aa39b;overflow:hidden}
-.fx-booking-media img{width:100%;height:100%;object-fit:cover;display:block}
-.fx-booking-media i{font-size:44px}
-.fx-summary-body{padding:24px}
-.fx-summary-body h2{font-size:22px;font-weight:650;letter-spacing:-.01em;margin:0 0 8px}
-.fx-summary-body p{color:#5b6b68;font-size:15px;line-height:1.6;margin:0}
-.fx-booking-price{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-top:1px solid #edf1ef;margin-top:22px;padding-top:20px}
-.fx-booking-price strong{font-size:28px;font-weight:650;letter-spacing:-.02em}
-.fx-booking-price span{color:#7a8a86;font-size:13px}
-.fx-form-card{padding:30px}
-.fx-form-card h2{font-size:20px;font-weight:650;letter-spacing:-.01em;margin:0 0 26px}
-.fx-field{margin-bottom:18px}
-.fx-field-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.fx-field label{display:block;font-size:14px;font-weight:600;color:#2c3a37;margin-bottom:8px}
-.fx-field label span{color:#7a8a86;font-weight:500}
-.fx-field input,.fx-field select,.fx-field textarea{width:100%;height:48px;border:1px solid #d8dedb;border-radius:10px;background:#fff;color:var(--fx-ink);font-size:16px;padding:0 14px;transition:border-color .15s,box-shadow .15s}
-.fx-field textarea{height:96px;padding:12px 14px;line-height:1.55;resize:vertical}
-.fx-field input::placeholder,.fx-field textarea::placeholder{color:#9aa8a4}
-.fx-field input:focus,.fx-field select:focus,.fx-field textarea:focus{outline:none;border-color:var(--fx-brand);box-shadow:0 0 0 3px rgba(15,118,110,.13)}
-.fx-booking-submit{width:100%;height:50px;border:0;border-radius:10px;background:var(--fx-brand);color:#fff;font-size:16px;font-weight:650;margin-top:6px;transition:background .15s,opacity .15s}
-.fx-booking-submit:hover{background:var(--fx-mid)}
-.fx-booking-submit:disabled{opacity:.65;cursor:wait}
-@media(max-width:900px){
-  .fx-booking-grid{grid-template-columns:1fr}
-  .fx-booking-media{height:220px}
-}
-@media(max-width:560px){
-  .fx-booking-page{padding:32px 0 56px}
-  .fx-booking-wrap{padding:0 16px}
-  .fx-booking-page h1{font-size:30px;margin-bottom:24px}
-  .fx-booking-grid{gap:20px}
-  .fx-booking-media{height:200px}
-  .fx-summary-body{padding:20px}
-  .fx-form-card{padding:22px 20px}
-  .fx-field-grid{grid-template-columns:1fr;gap:0}
-}
-</style>
+<link rel="stylesheet" href="{% static 'css/fixora/userpages-servicebook.css' %}">
 {% endblock %}
 {% block content %}
 <section class="fx-booking-page">

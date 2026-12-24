@@ -1,14 +1,8 @@
 {% extends "workerpages/worker_header_footer.html" %}
+{% load static %}
 {% block title %}Colleagues{% endblock %}
 {% block extra_head %}
-<style>
-  .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-  .person{padding:20px;display:flex;align-items:center;gap:14px}
-  .person .avatar{width:52px;height:52px;font-size:20px}
-  .person-name{font-weight:600;overflow-wrap:anywhere}
-  .person-meta{color:var(--muted);font-size:13.5px}
-  .person .pill{margin-left:auto;flex:none}
-</style>
+<link rel="stylesheet" href="{% static 'css/fixora/workerpages-view-colleagues.css' %}">
 {% endblock %}
 {% block content %}
 <div class="page-head">

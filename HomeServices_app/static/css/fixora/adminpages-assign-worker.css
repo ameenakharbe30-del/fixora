@@ -1,0 +1,11 @@
+    .form-control:focus {
+        border-color: #4285f4;
+        box-shadow: 0 0 0 0.2rem rgba(66, 133, 244, 0.25);
+    }
+    label {
+        font-weight: bold;
+        color: #555;
+    }
+    h2 {
+        text-transform: uppercase;
+    }

@@ -1,0 +1,10 @@
+  .feedback-list{display:flex;flex-direction:column;gap:14px}
+  .feedback{padding:20px 22px}
+  .feedback-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .stars{color:var(--teal);letter-spacing:2px;font-size:16px}
+  .feedback-who{font-weight:600}
+  .feedback-date{color:var(--muted);font-size:13.5px;margin-left:auto}
+  .feedback p{margin:8px 0 0;overflow-wrap:anywhere}
+  .average{margin-bottom:22px;padding:20px 22px;display:flex;align-items:baseline;gap:12px}
+  .average-value{font-size:32px;font-weight:700;letter-spacing:-.03em;color:var(--teal)}
+  .average-label{color:var(--muted);font-weight:500}

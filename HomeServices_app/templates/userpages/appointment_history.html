@@ -1,46 +1,8 @@
 {% extends "userpages/user_header_footer.html" %}
+{% load static %}
 {% block title %}My bookings - Fixora{% endblock %}
 {% block extra_head %}
-<style>
-.fx-bookings-page{padding:48px 0 80px;background:#f7f8f7;min-height:60vh}
-.fx-bookings-wrap{max-width:880px;margin:0 auto;padding:0 20px}
-.fx-bookings-page h1{font-size:34px;line-height:1.15;font-weight:650;letter-spacing:-.02em;margin:0 0 28px}
-.fx-booking-card{display:grid;grid-template-columns:180px minmax(0,1fr);background:#fff;border:1px solid #e3e8e5;border-radius:16px;box-shadow:0 1px 3px rgba(20,32,30,.04);overflow:hidden;margin-bottom:18px}
-.fx-booking-media{min-height:100%;background:#e9efec;display:grid;place-items:center;color:#8aa39b;overflow:hidden}
-.fx-booking-media img{width:100%;height:100%;min-height:180px;object-fit:cover;display:block}
-.fx-booking-media i{font-size:40px}
-.fx-booking-body{padding:22px 24px;min-width:0}
-.fx-booking-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
-.fx-booking-top h2{font-size:20px;font-weight:650;letter-spacing:-.01em;margin:0}
-.fx-booking-price{font-size:19px;font-weight:650;white-space:nowrap}
-.fx-booking-price small{display:block;color:#7a8a86;font-size:12px;font-weight:500;text-align:right;margin-top:2px}
-.fx-status{display:inline-block;margin-top:10px;padding:4px 11px;border-radius:999px;font-size:12.5px;font-weight:650}
-.fx-status-pending{background:#fff4e0;color:#9a5b00}
-.fx-status-assigned{background:#e6f4f1;color:#0f766e}
-.fx-status-accepted{background:#e6f4f1;color:#0f766e}
-.fx-status-completed{background:#e7f6ec;color:#157347}
-.fx-status-cancelled{background:#f1f2f1;color:#66706c}
-.fx-booking-problem{color:#2c3a37;font-size:15px;line-height:1.55;margin:14px 0 0;overflow-wrap:anywhere}
-.fx-booking-meta{color:#5b6b68;font-size:14px;line-height:1.65;margin:10px 0 0;overflow-wrap:anywhere}
-.fx-booking-actions{margin-top:16px}
-.fx-cancel-btn{height:42px;padding:0 18px;border:1px solid #e3c8c4;border-radius:10px;background:#fff;color:#b42318;font-size:14.5px;font-weight:650;cursor:pointer}
-.fx-cancel-btn:hover{background:#fef3f2}
-.fx-bookings-empty{background:#fff;border:1px solid #e3e8e5;border-radius:16px;padding:48px 28px;text-align:center}
-.fx-bookings-empty h2{font-size:21px;font-weight:650;margin:0 0 8px}
-.fx-bookings-empty p{color:#5b6b68;margin:0 0 24px}
-.fx-browse-btn{display:inline-block;padding:13px 26px;border-radius:10px;background:var(--fx-brand);color:#fff;font-weight:650;text-decoration:none}
-.fx-browse-btn:hover{background:var(--fx-mid);color:#fff;text-decoration:none}
-@media(max-width:620px){
-  .fx-bookings-page{padding:32px 0 56px}
-  .fx-bookings-wrap{padding:0 16px}
-  .fx-bookings-page h1{font-size:29px;margin-bottom:22px}
-  .fx-booking-card{grid-template-columns:1fr}
-  .fx-booking-media{height:170px}
-  .fx-booking-media img{min-height:170px}
-  .fx-booking-body{padding:20px}
-  .fx-cancel-btn{width:100%;height:48px}
-}
-</style>
+<link rel="stylesheet" href="{% static 'css/fixora/userpages-appointment-history.css' %}">
 {% endblock %}
 {% block content %}
 <section class="fx-bookings-page">

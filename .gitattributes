@@ -14,3 +14,9 @@ HomeServices_app/static/user_assets/css/bootstrap.min.css linguist-vendored
 
 # Django migrations are generated code.
 HomeServices_app/migrations/*.py linguist-generated=true
+
+# HTTrack mirror of a third-party site (apnastaff.com) bundled under
+# static/apps/; not Fixora code and not referenced by any template.
+HomeServices_app/static/apps/** linguist-vendored
+HomeServices_app/static/assets/webfonts/*.html linguist-vendored
+HomeServices_app/static/assets/css/owl.video.play.html linguist-vendored

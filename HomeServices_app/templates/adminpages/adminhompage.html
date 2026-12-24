@@ -90,55 +90,6 @@
 </div>
 
 <!-- Styles -->
-<style>
-    /* Cards grid */
-    .dashboard-grid a.stat-card {
-        display:flex;
-        flex-direction:column;
-        justify-content:center;
-        align-items:center;
-        padding:20px;
-        border-radius:15px;
-        color:#fff;
-        text-decoration:none;
-        transition: transform 0.2s, box-shadow 0.2s;
-    }
-
-    .dashboard-grid a.stat-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 8px 20px rgba(0,0,0,0.1);
-    }
-
-    /* Card colors */
-    .stat-success { background:#00b894; }
-    .stat-warning { background:#fdcb6e; color:#000; }
-    .stat-primary { background:#6c5ce7; }
-    .stat-danger { background:#d63031; }
-
-    /* Icon */
-    .stat-icon {
-        font-size:40px;
-        margin-bottom:10px;
-        opacity:0.9;
-    }
-
-    /* Number & Label */
-    .stat-number {
-        font-size:24px;
-        font-weight:bold;
-    }
-
-    .stat-label {
-        font-size:14px;
-        opacity:0.9;
-    }
-
-    /* Card inside requests summary */
-    .card {
-        background:#fff;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-    }
-
-</style>
+<link rel="stylesheet" href="{% static 'css/fixora/adminpages-adminhompage.css' %}">
 
 {% endblock %}
