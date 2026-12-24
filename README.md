@@ -4,6 +4,13 @@ A full-stack home-services web app for booking cleaning, plumbing, AC repair, ca
 
 **Live demo:** [fixora-e0aj.onrender.com](https://fixora-e0aj.onrender.com/)
 
+## Screenshots
+
+![Homepage](docs/screenshots/home.png)
+![Services](docs/screenshots/services.png)
+![My bookings](docs/screenshots/bookings.png)
+![Worker dashboard](docs/screenshots/worker-dashboard.png)
+
 ## Features
 
 - Public service catalogue with photos and starting prices
