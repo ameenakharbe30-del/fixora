@@ -515,3 +515,92 @@ class MyBookingsHistoryTests(TestCase):
         self.assertContains(history, "Completed")
         self.assertContains(history, "Ravi")
         self.assertNotContains(history, "Cancel booking")
+
+
+class WorkerRegistrationTests(TestCase):
+    def png_upload(self, name="photo.png"):
+        from io import BytesIO
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+        buf = BytesIO()
+        Image.new("RGB", (10, 10), "teal").save(buf, format="PNG")
+        return SimpleUploadedFile(name, buf.getvalue(), content_type="image/png")
+
+    def payload(self, **overrides):
+        data = {
+            "fullname": "Rahul Sharma",
+            "email": "rahul.worker@example.com",
+            "contactnumber": "9876543210",
+            "dob": "1995-05-01",
+            "city": "Bhiwandi",
+            "designation": "Plumbing",
+            "address": "Test address, Bhiwandi",
+            "profile_pic": self.png_upload(),
+            "password": "Str0ng!Passw0rd",
+        }
+        data.update(overrides)
+        return data
+
+    def test_worker_register_page_simplified_fields(self):
+        ServiceCatogarys.objects.create(Name="Plumbing", Description="Pipes", price=299)
+        response = self.client.get(reverse("Worker_Register"))
+        self.assertEqual(response.status_code, 200)
+        for field in (b'name="fullname"', b'name="email"', b'name="contactnumber"',
+                      b'name="dob"', b'name="city"', b'value="Bhiwandi"',
+                      b'name="designation"', b"Plumbing", b'name="address"',
+                      b'name="profile_pic"', b'name="aadhar_card"',
+                      b'name="password"', b'enctype="multipart/form-data"',
+                      b"csrfmiddlewaretoken", b"admin approval"):
+            self.assertIn(field, response.content)
+        for removed in (b'name="firstname"', b'name="lastname"', b'name="gender"',
+                        b'name="cpassword"'):
+            self.assertNotIn(removed, response.content)
+
+    def test_worker_registration_creates_pending_worker_who_cannot_login(self):
+        response = self.client.post(reverse("Worker_Register"), self.payload())
+        self.assertRedirects(response, reverse("login"), fetch_redirect_response=False)
+        worker = workers.objects.get(admin__email="rahul.worker@example.com")
+        self.assertEqual(worker.admin.first_name, "Rahul")
+        self.assertEqual(worker.admin.last_name, "Sharma")
+        self.assertEqual(worker.city, "Bhiwandi")
+        self.assertFalse(worker.gender)
+        self.assertFalse(worker.acc_activation)
+        # Pending approval: login is refused with a clear message.
+        login_response = self.client.post(
+            reverse("login"),
+            {"uname": "rahul.worker@example.com", "psw": "Str0ng!Passw0rd"},
+        )
+        self.assertContains(login_response, "pending admin approval")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_worker_registration_rejects_weak_password_and_bad_upload(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        weak = self.client.post(reverse("Worker_Register"), self.payload(password="123"))
+        self.assertEqual(weak.status_code, 200)
+        self.assertFalse(workers.objects.exists())
+        bad = self.client.post(
+            reverse("Worker_Register"),
+            self.payload(profile_pic=SimpleUploadedFile("x.html", b"<script>1</script>", content_type="text/html")),
+        )
+        self.assertEqual(bad.status_code, 200)
+        self.assertFalse(workers.objects.exists())
+
+
+class AdminSessionPersistenceTests(TestCase):
+    def test_admin_stays_logged_in_across_requests(self):
+        User.objects.create_superuser(
+            username="admin@example.com", email="admin@example.com",
+            password="Str0ng!AdminPass",
+        )
+        response = self.client.post(
+            reverse("login"),
+            {"uname": "admin@example.com", "psw": "Str0ng!AdminPass"},
+        )
+        self.assertRedirects(response, reverse("admmin_home"), fetch_redirect_response=False)
+        cookie = self.client.cookies.get("sessionid")
+        self.assertIsNotNone(cookie)
+        # Long-lived cookie, not a browser-session-only cookie.
+        self.assertTrue(cookie["max-age"] and int(cookie["max-age"]) >= 60 * 60 * 24 * 7)
+        for _ in range(3):
+            self.assertEqual(self.client.get("/admin/").status_code, 200)
+            self.assertEqual(self.client.get(reverse("admmin_home")).status_code, 200)

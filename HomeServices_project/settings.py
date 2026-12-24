@@ -7,6 +7,7 @@ provider. Never commit real credentials to this file.
 """
 
 import os
+import secrets
 
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
@@ -30,13 +31,35 @@ def _env_list(name, default):
 
 DEBUG = _env_bool("DEBUG", default=True)
 
+def _local_dev_secret_key():
+    """Stable per-machine dev secret, persisted in a git-ignored file.
+
+    A secret that changed on every restart would invalidate sessions and
+    log everyone out; a hardcoded one would be public. This keeps local
+    logins stable across restarts without committing a real secret.
+    """
+    path = os.path.join(BASE_DIR, ".dev_secret_key")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            value = fh.read().strip()
+        if value:
+            return value
+    except OSError:
+        pass
+    value = secrets.token_urlsafe(50)
+    try:
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(value)
+    except OSError:
+        pass  # read-only filesystem: sessions just won't survive restarts
+    return value
+
+
 SECRET_KEY = os.environ.get("SECRET_KEY", "")
 if not SECRET_KEY:
     if not DEBUG:
         raise ImproperlyConfigured("SECRET_KEY environment variable is required when DEBUG=False.")
-    # Development-only fallback. Set SECRET_KEY in the environment for any
-    # shared, staging, or production deployment.
-    SECRET_KEY = "django-insecure-dev-only-change-me"
+    SECRET_KEY = _local_dev_secret_key()
 
 ALLOWED_HOSTS = _env_list("ALLOWED_HOSTS", ["127.0.0.1", "localhost"])
 
@@ -124,7 +147,15 @@ STATIC_URL = "/static/"
 STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles")
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+    # Manifest storage needs collectstatic to have run; using it in local
+    # development makes /admin/ crash with a missing-manifest error.
+    "staticfiles": {
+        "BACKEND": (
+            "django.contrib.staticfiles.storage.StaticFilesStorage"
+            if DEBUG
+            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        )
+    },
 }
 
 MEDIA_URL = "/media/"
@@ -166,6 +197,11 @@ CSRF_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
+# Keep logins (including admin) for two weeks of activity instead of
+# expiring quickly; the cookie is refreshed on each request.
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 14
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 CSRF_COOKIE_SAMESITE = "Lax"
 SECURE_SSL_REDIRECT = _env_bool("SECURE_SSL_REDIRECT", default=not DEBUG)
 SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", "0" if DEBUG else "31536000"))

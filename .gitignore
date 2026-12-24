@@ -9,3 +9,5 @@ media/
 *.sqlite3
 staticfiles/
 .venv/
+
+.dev_secret_key

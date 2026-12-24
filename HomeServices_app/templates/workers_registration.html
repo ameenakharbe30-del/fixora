@@ -1,168 +1,124 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <!-- Add Bootstrap CSS -->
-    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-     <style>
-        body {
-            background-color: #f7f7f7;
-            background-image: url('https://example.com/path/to/your/image.jpg');
-            background-size: cover;
-            background-repeat: no-repeat;
-        }
+{% extends "auth_base.html" %}
+{% block title %}Register as a worker · Fixora{% endblock %}
 
-        .container {
-            max-width: 600px;
-            margin: auto;
-            padding: 20px;
-            background-color: rgba(255, 255, 255, 0.8);
-            border-radius: 10px;
-            box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
-        }
+{% block content %}
+<h1>Join Fixora as a professional</h1>
+<p class="subtitle">Register to offer home services. Your account will be activated after admin approval.</p>
 
-        h1 {
-            color: #4285f4;
-            text-align: center;
-            margin-bottom: 30px;
-        }
+{% if msg %}<div class="alert alert-error" role="alert">{{ msg }}</div>{% endif %}
+{% if messages %}
+  {% for message in messages %}
+    <div class="alert {% if message.tags == 'success' %}alert-success{% elif message.tags == 'error' %}alert-error{% else %}alert-info{% endif %}" role="alert">{{ message }}</div>
+  {% endfor %}
+{% endif %}
 
-        label {
-            color: #555555;
-            font-weight: bold;
-        }
+<form action="" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
 
-        .form-control {
-            border-color: #cccccc;
-        }
+  <div class="field">
+    <label for="fullname">Full name</label>
+    <input type="text" id="fullname" name="fullname" placeholder="e.g. Rahul Sharma" autocomplete="name" required>
+  </div>
 
-        .form-group {
-            margin-bottom: 20px;
-        }
-
-        .form-group label,
-        .form-group input,
-        .form-group textarea,
-        .form-group select {
-            transition: all 0.3s ease-in-out;
-        }
-
-        .form-group input:focus,
-        .form-group textarea:focus,
-        .form-group select:focus {
-            border-color: #4285f4;
-            box-shadow: 0 0 0 0.2rem rgba(66, 133, 244, 0.25);
-        }
-
-        .btn-primary {
-            background-color: #4285f4;
-            border-color: #4285f4;
-        }
-
-        .btn-primary:hover {
-            background-color: #357ae8;
-            border-color: #357ae8;
-        }
-    </style>
-    <title>Worker Registration Form</title>
-</head>
-<body>
-    <div class="container mt-5">
-        <h1>Worker Registration Form</h1>
-        {{msg}}
-        <form action="" method="post" enctype="multipart/form-data">
-            {% csrf_token %}
-            <div class="form-row">
-                <div class="form-group col-md-6">
-                    <label for="firstname">First Name:</label>
-                    <input type="text" class="form-control" id="firstname" name="firstname" required>
-                </div>
-                <div class="form-group col-md-6">
-                    <label for="lastname">Last Name:</label>
-                    <input type="text" class="form-control" id="lastname" name="lastname" required>
-                </div>
-            </div>
-             <div class="form-row">
-                <div class="form-group col-md-6">
-                    <label for="email">Email:</label>
-                    <input type="email" class="form-control" id="email" name="email" required>
-                </div>
-
-                <div class="form-group col-md-6">
-                    <label for="contactnumber">Contact Number:</label>
-                    <input type="tel" class="form-control" id="contactnumber" name="contactnumber" required>
-                </div>
-             </div>
-        <div class="form-row">
-            <div class="form-group col-md-6">
-                <label for="dob">Date of Birth:</label>
-                <input type="date" class="form-control" id="dob" name="dob" required>
-            </div>
-
-
-
-
-
-            <div class="form-group col-md-6" >
-                <label for="gender">Gender:</label><br>
-                <select id="gender" class="form-control" name="gender" required>
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Other">Other</option>
-                </select>
-            </div>
-        </div>
-            <div class="form-group">
-                <label for="city">City:</label>
-                <input type="text" class="form-control" id="city" name="city" required>
-            </div>
-            <div class="form-group">
-                <label for="address">Address:</label>
-                <textarea class="form-control" id="address" name="address" rows="4" required></textarea>
-            </div>
-          
-
-            <div class="form-group">
-                <label>Designation:</label><br>
-                <select  class="form-control" name="designation"  id="designation" required>
-                    <option >Select Designation</option>
-					{% for cc in designations %}
-                    <option value='{{cc.Name}}'>{{cc.Name}}</option>
-					{% endfor %}
-                    <option value="Other">Other</option>
-
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label for="profile_pic">Profile Picture:</label>
-                <input type="file" class="form-control" id="profile_pic" name="profile_pic" required>
-            </div>
-
-
-              <div class="col-12">
-    <label><b>Aadhar Card Upload:</b></label>
-    <input type="file" name="aadhar_card" class="form-control">
-                  </div>
-
-
-             <div class="form-group col-md-6">
-                <label for="password">Set Password:</label>
-                <input type="password" class="form-control" id="password" name="password" required>
-            </div>
-            <div class="form-group col-md-6">
-                <label for="cpassword">Confirm Password :</label>
-                <input type="password" class="form-control" id="cpassword" name="cpassword" required>
-            </div>
-
-            <button type="submit" class="btn btn-primary">Submit</button>
-        </form>
-        <span>Already Have accout ? <a href="{% url 'login' %}">Login</a></span>
-
+  <div class="grid-2">
+    <div class="field">
+      <label for="email">Email address</label>
+      <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" required>
     </div>
+    <div class="field">
+      <label for="contactnumber">Contact number</label>
+      <input type="tel" id="contactnumber" name="contactnumber" placeholder="98765 43210" autocomplete="tel" inputmode="tel" required>
+    </div>
+  </div>
 
-    <!-- Add Bootstrap JS and jQuery (required for Bootstrap JS) -->
-    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.1/dist/umd/popper.min.js"></script>
-    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
-</body>
-</html>
+  <div class="grid-2">
+    <div class="field">
+      <label for="dob">Date of birth</label>
+      <input type="date" id="dob" name="dob" autocomplete="bday" required>
+    </div>
+    <div class="field">
+      <label for="city">City</label>
+      <input type="text" id="city" name="city" value="Bhiwandi" autocomplete="address-level2" required>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="designation">Service you offer</label>
+    <select id="designation" name="designation" required>
+      <option value="" disabled selected>Select service</option>
+      {% for cc in designations %}
+      <option value="{{ cc.Name }}">{{ cc.Name }}</option>
+      {% endfor %}
+      <option value="Other">Other</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="address">Address</label>
+    <textarea id="address" name="address" rows="2" placeholder="House / flat, street, area" autocomplete="street-address" required></textarea>
+  </div>
+
+  <div class="grid-2">
+    <div class="field">
+      <label for="profile_pic">Profile photo</label>
+      <input type="file" id="profile_pic" name="profile_pic" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required>
+      <div class="hint">JPG, PNG or WebP, up to 5 MB.</div>
+    </div>
+    <div class="field">
+      <label for="aadhar_card">Aadhaar card <span class="optional">(optional)</span></label>
+      <input type="file" id="aadhar_card" name="aadhar_card" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf">
+      <div class="hint">JPG, PNG, WebP or PDF, up to 5 MB.</div>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="password">Create password</label>
+    <div class="input-wrap">
+      <input type="password" id="password" name="password" placeholder="Create a password" autocomplete="new-password" required>
+      <button type="button" class="toggle-pw" data-toggle-pw="password" aria-label="Show password">Show</button>
+    </div>
+    <div class="strength" aria-hidden="true"><div class="strength-bar" id="strength-bar"></div></div>
+    <div class="hint" id="strength-hint">Use at least 8 characters with a mix of letters and numbers.</div>
+  </div>
+
+  <button type="submit" class="btn btn-primary">Register as a worker</button>
+</form>
+
+<p class="switch">
+  Already have an account? <a href="{% url 'login' %}">Log in</a><br>
+  Looking to book services? <a href="{% url 'user_registration' %}">Create a customer account</a>
+</p>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  var pw = document.getElementById("password");
+  var bar = document.getElementById("strength-bar");
+  var strengthHint = document.getElementById("strength-hint");
+  function scorePassword(v) {
+    var s = 0;
+    if (v.length >= 8) s++;
+    if (v.length >= 12) s++;
+    if (/[a-z]/.test(v) && /[A-Z]/.test(v)) s++;
+    if (/\d/.test(v)) s++;
+    if (/[^A-Za-z0-9]/.test(v)) s++;
+    return s;
+  }
+  pw.addEventListener("input", function () {
+    var v = pw.value, s = scorePassword(v);
+    var widths = ["0%", "20%", "40%", "60%", "80%", "100%"];
+    var colors = ["#b42318", "#b42318", "#dc6803", "#f59e0b", "#12b76a", "#067647"];
+    var labels = [
+      "Use at least 8 characters with a mix of letters and numbers.",
+      "Weak — make it longer.",
+      "Okay — add numbers or symbols to strengthen it.",
+      "Good password.",
+      "Strong password.",
+      "Excellent password."
+    ];
+    bar.style.width = v ? widths[s] : "0%";
+    bar.style.background = colors[s];
+    strengthHint.textContent = v ? labels[s] : labels[0];
+  });
+</script>
+{% endblock %}

@@ -287,20 +287,26 @@ class User_Register(View):
 
 class Worker_Register(View):
     def get(self, request):
-        designations=ServiceCatogarys.objects.all()
-        contaxt={
-            'designations':designations,
-        }
-        return render(request, 'workers_registration.html',contaxt)
+        return render(request, 'workers_registration.html', {'designations': ServiceCatogarys.objects.all()})
 
     def post(self, request):
-        firstname = request.POST.get('firstname')
-        lastname = request.POST.get('lastname')
-        email = request.POST.get('email')
+        # One "Full name" field, like customer registration; legacy
+        # firstname/lastname posts are still accepted.
+        full_name = " ".join((request.POST.get("fullname") or "").split())
+        if not full_name:
+            full_name = " ".join(
+                part for part in [
+                    (request.POST.get("firstname") or "").strip(),
+                    (request.POST.get("lastname") or "").strip(),
+                ] if part
+            )
+        name_parts = full_name.split(" ", 1)
+        firstname = name_parts[0] if name_parts else ""
+        lastname = name_parts[1] if len(name_parts) > 1 else ""
+        email = (request.POST.get('email') or '').strip().lower()
         contactnumber = request.POST.get('contactnumber')
-        dob = request.POST.get('dob')
-        gender = request.POST.get('gender')
-        city = request.POST.get('city')
+        dob = request.POST.get('dob') or None
+        city = (request.POST.get('city') or '').strip() or 'Bhiwandi'
         address = request.POST.get('address')
         designation = request.POST.get('designation')
         profile_pic = request.FILES.get('profile_pic')
@@ -308,30 +314,29 @@ class Worker_Register(View):
         password = request.POST.get('password')
         cpassword = request.POST.get('cpassword')
 
-    
+        def render_error(msg):
+            return render(request, 'workers_registration.html',
+                          {'msg': msg, 'designations': ServiceCatogarys.objects.all()})
 
-
-
-
-
-
-        email = (email or '').strip().lower()
         if not email or not password:
-            return render(request, 'workers_registration.html', {'msg': "Email and password are required.", 'designations': ServiceCatogarys.objects.all()})
+            return render_error("Email and password are required.")
         try:
             validate_email(email)
         except ValidationError:
-            return render(request, 'workers_registration.html', {'msg': "Please enter a valid email address.", 'designations': ServiceCatogarys.objects.all()})
+            return render_error("Please enter a valid email address.")
         if User.objects.filter(username__iexact=email).exists() or User.objects.filter(email__iexact=email).exists():
-            return render(request, 'workers_registration.html', {'msg': "An account with this email already exists. Please log in instead.", 'designations': ServiceCatogarys.objects.all()})
-        pw_error = _password_error(password, User(username=email, email=email, first_name=firstname or '', last_name=lastname or ''))
+            return render_error("An account with this email already exists. Please log in instead.")
+        # Single password box now; only check confirm if an old form sends it.
+        if cpassword and password != cpassword:
+            return render_error("Passwords do not match!")
+        pw_error = _password_error(password, User(username=email, email=email, first_name=firstname, last_name=lastname))
         if pw_error:
-            return render(request, 'workers_registration.html', {'msg': pw_error, 'designations': ServiceCatogarys.objects.all()})
+            return render_error(pw_error)
         for upload, allow_pdf in ((profile_pic, False), (aadhar_card, True)):
             error = _upload_error(upload, allow_pdf=allow_pdf)
             if error:
-                return render(request, 'workers_registration.html', {'msg': error, 'designations': ServiceCatogarys.objects.all()})
-        if password == cpassword:
+                return render_error(error)
+        with transaction.atomic():
             new_user = User.objects.create(
                 username=email,
                 email=email,
@@ -341,23 +346,16 @@ class Worker_Register(View):
                 is_active=True,
                 is_staff=False,
             )
-
-            # For 'users'
-            new_worker = workers(admin=new_user, contact_number=contactnumber, dob=dob, address=address, city=city,
-                                 gender=gender, designation=designation, profile_pic=profile_pic,aadhar_card=aadhar_card,
-                                 acc_activation=False, avalability_status=True)
-            new_worker.save()
-
-            return render(request, 'login.html', {'msg': "Addd succsfully!"})
-
-            # return render(request, 'user_register.html', {'msg': "Passwords do not match!"})
-
-
-        else:
-            return render(request, 'workers_registration.html', {'msg': "Passwords do not match!"})
-
-        return render(request, 'workers_registration.html', {'msg': "Something went wrong"})
-
+            # No gender asked at registration; acc_activation stays False
+            # until an admin approves, and login is blocked until then.
+            workers.objects.create(
+                admin=new_user, contact_number=contactnumber, dob=dob,
+                address=address, city=city, gender='', designation=designation,
+                profile_pic=profile_pic, aadhar_card=aadhar_card,
+                acc_activation=False, avalability_status=True,
+            )
+        messages.success(request, "Registration received. Your worker account will be activated after admin approval.")
+        return redirect('login')
 
 
 class VerifyOTP(View):
