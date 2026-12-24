@@ -1,116 +1,110 @@
 {% extends "userpages/user_header_footer.html" %}
-{% load static %}
-
-{% block content %}
-
-
+{% block title %}My Profile - Fixora{% endblock %}
+{% block extra_head %}
 <style>
-
-.card {
-  transition: 0.3s;
+.fx-profile-page{padding:48px 0 72px}
+.fx-profile-head{max-width:980px;margin:0 auto 26px}
+.fx-profile-head h1{font-size:clamp(32px,5vw,46px);font-weight:900;letter-spacing:-.8px;margin:14px 0 8px}
+.fx-profile-head p{color:var(--fx-muted);font-size:17px;line-height:1.6;margin:0}
+.fx-profile-shell{max-width:980px;margin:0 auto;display:grid;gap:24px}
+.fx-profile-hero{background:#fff;border:1px solid var(--fx-line);border-radius:28px;overflow:hidden;box-shadow:var(--fx-shadow)}
+.fx-profile-cover{height:132px;background:linear-gradient(135deg,#083f3a,#0f766e 62%,#14957f);position:relative;overflow:hidden}
+.fx-profile-cover:after{content:"";position:absolute;right:-90px;top:-120px;width:300px;height:300px;border-radius:50%;background:rgba(255,255,255,.09);box-shadow:-110px 80px 0 -45px rgba(245,158,11,.28)}
+.fx-profile-main{display:flex;align-items:flex-end;gap:24px;padding:0 34px 32px;margin-top:-58px;position:relative;z-index:1}
+.fx-profile-avatar{width:124px;height:124px;border-radius:50%;border:6px solid #fff;background:var(--fx-accent);color:var(--fx-dark);display:grid;place-items:center;font-size:48px;font-weight:900;text-transform:uppercase;overflow:hidden;flex:none;box-shadow:0 16px 36px rgba(8,63,58,.18)}
+.fx-profile-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.fx-profile-identity{flex:1;min-width:0;padding-bottom:4px}
+.fx-profile-identity h2{font-size:clamp(26px,4vw,36px);font-weight:900;letter-spacing:-.5px;margin:0 0 6px;overflow-wrap:anywhere}
+.fx-profile-identity p{color:var(--fx-muted);margin:0 0 8px;overflow-wrap:anywhere}
+.fx-member{display:inline-flex;align-items:center;gap:7px;background:var(--fx-soft);color:var(--fx-mid);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:800}
+.fx-profile-edit{flex:none;margin-bottom:6px}
+.fx-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.fx-info-card{background:#fff;border:1px solid var(--fx-line);border-radius:22px;padding:24px;display:flex;gap:16px;align-items:flex-start;box-shadow:0 10px 30px rgba(8,63,58,.05);min-width:0}
+.fx-info-card.wide{grid-column:1/-1}
+.fx-info-icon{width:50px;height:50px;border-radius:15px;background:var(--fx-soft);color:var(--fx-brand);display:grid;place-items:center;font-size:20px;flex:none}
+.fx-info-card small{display:block;color:var(--fx-muted);font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.fx-info-card p{font-size:17px;font-weight:750;line-height:1.55;margin:0;overflow-wrap:anywhere}
+.fx-info-card a{color:var(--fx-ink);text-decoration:none}.fx-info-card a:hover{color:var(--fx-brand);text-decoration:underline}
+.fx-actions{background:#fff;border:1px solid var(--fx-line);border-radius:24px;padding:26px;box-shadow:0 10px 30px rgba(8,63,58,.05)}
+.fx-actions h2{font-size:22px;font-weight:900;margin:0 0 18px}
+.fx-action-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.fx-action{display:flex;align-items:center;gap:13px;min-height:64px;border:1.5px solid var(--fx-line);border-radius:16px;padding:14px 16px;color:var(--fx-ink);text-decoration:none;font-weight:850;background:#fbfdfc}
+.fx-action i{width:40px;height:40px;border-radius:12px;background:var(--fx-soft);color:var(--fx-brand);display:grid;place-items:center;flex:none}
+.fx-action:hover{border-color:var(--fx-brand);background:var(--fx-soft);color:var(--fx-dark)}
+.fx-logout{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:14px;color:#b42318;font-weight:800;text-decoration:none;padding:8px 4px}
+.fx-logout:hover{color:#912018;text-decoration:underline}
+@media(max-width:760px){
+  .fx-profile-page{padding:34px 0 54px}
+  .fx-profile-cover{height:104px}
+  .fx-profile-main{flex-direction:column;align-items:flex-start;gap:16px;padding:0 22px 26px;margin-top:-48px}
+  .fx-profile-avatar{width:104px;height:104px;font-size:40px;border-width:5px}
+  .fx-profile-identity{width:100%}
+  .fx-profile-edit{width:100%;margin:2px 0 0}
+  .fx-info-grid,.fx-action-grid{grid-template-columns:1fr}
+  .fx-info-card{padding:20px}
+  .fx-actions{padding:22px}
+  .fx-action{min-height:62px}
 }
-.card:hover {
-  transform: translateY(-5px);
-}
-
 </style>
-
-
-
-
-
-
-
-
-
-<section style="background: #f4f6f9; min-height: 100vh;">
-  <div class="container py-5 d-flex justify-content-center align-items-center">
-
-    <div class="col-lg-9">
-      <div class="card shadow-lg border-0" style="border-radius: 20px; overflow: hidden;">
-        
-        <div class="row g-0">
-
-          <!-- LEFT PANEL -->
-          <div class="col-md-4 text-center text-white d-flex flex-column justify-content-center align-items-center"
-               style="background: linear-gradient(135deg, #6a11cb, #2575fc); padding: 40px;">
-
-            {% if data.profile_pic %}
-              <img src="{{ data.profile_pic.url }}"
-                   class="rounded-circle mb-3"
-                   style="width:130px; height:130px; object-fit:cover;">
-            {% else %}
-              <img src="{% static 'user_assets/img/default-user.png' %}"
-                   class="rounded-circle mb-3"
-                   style="width:130px; height:130px;">
-            {% endif %}
-
-            <h5 class="fw-bold mt-2">
-              {{ data.admin.first_name }} {{ data.admin.last_name }}
-            </h5>
-
-            <p class="small mb-3">{{ data.admin.email }}</p>
-
-            <a href="{% url 'edit_profile' %}" class="btn btn-light btn-sm px-4">
-              Edit Profile
-            </a>
-          </div>
-
-          <!-- RIGHT PANEL -->
-          <div class="col-md-8 bg-white">
-            <div class="p-4 p-md-5">
-
-              <h4 class="fw-bold mb-4">Profile Information</h4>
-
-              <div class="row mb-4">
-                <div class="col-6">
-                  <small class="text-muted">Email</small>
-                  <p class="fw-semibold mb-0">{{ data.admin.email }}</p>
-                </div>
-
-                <div class="col-6">
-                  <small class="text-muted">Phone</small>
-                  <p class="fw-semibold mb-0">
-                    {{ data.contact_number|default:"Not added" }}
-                  </p>
-                </div>
-              </div>
-
-              <div class="row mb-4">
-                <div class="col-6">
-                  <small class="text-muted">Joined</small>
-                  <p class="fw-semibold mb-0">
-                    {{ data.admin.date_joined|date:"M d, Y" }}
-                  </p>
-                </div>
-
-                <div class="col-6">
-                  <small class="text-muted">Gender</small>
-                  <p class="fw-semibold mb-0">
-                    {{ data.gender|default:"Not specified" }}
-                  </p>
-                </div>
-              </div>
-
-              <hr>
-
-              <div class="mt-3">
-                <small class="text-muted">Address</small>
-                <p class="fw-semibold mb-0">
-                  {{ data.address|default:"No address added" }}
-                </p>
-              </div>
-
-            </div>
-          </div>
-
-        </div>
-      </div>
+{% endblock %}
+{% block content %}
+<section class="fx-profile-page">
+  <div class="fx-wrap">
+    <div class="fx-profile-head">
+      <span class="fx-eyebrow">Your account</span>
+      <h1>My profile</h1>
+      <p>Your contact details and quick links for bookings and account settings.</p>
     </div>
 
+    <div class="fx-profile-shell">
+      <article class="fx-profile-hero">
+        <div class="fx-profile-cover" aria-hidden="true"></div>
+        <div class="fx-profile-main">
+          <div class="fx-profile-avatar" aria-hidden="true">
+            {% if data.profile_pic %}
+              <img src="{{ data.profile_pic.url }}" alt="">
+            {% else %}
+              {% firstof data.admin.first_name data.admin.username data.admin.email "U" as avatar_name %}{{ avatar_name|slice:":1" }}
+            {% endif %}
+          </div>
+          <div class="fx-profile-identity">
+            <h2>{% if data.admin.first_name or data.admin.last_name %}{{ data.admin.first_name }} {{ data.admin.last_name }}{% else %}{% firstof data.admin.username data.admin.email "Fixora user" %}{% endif %}</h2>
+            <p>{{ data.admin.email|default:"No email added" }}</p>
+            {% if data.admin.date_joined %}<span class="fx-member"><i class="far fa-calendar-check" aria-hidden="true"></i>Member since {{ data.admin.date_joined|date:"M Y" }}</span>{% endif %}
+          </div>
+          <a class="fx-btn fx-btn-brand fx-profile-edit" href="{% url 'edit_profile' %}"><i class="fa fa-pen" aria-hidden="true"></i>Edit profile</a>
+        </div>
+      </article>
+
+      <div class="fx-info-grid" aria-label="Profile information">
+        <article class="fx-info-card">
+          <span class="fx-info-icon"><i class="fa fa-envelope" aria-hidden="true"></i></span>
+          <div><small>Email</small><p>{% if data.admin.email %}<a href="mailto:{{ data.admin.email }}">{{ data.admin.email }}</a>{% else %}Not added{% endif %}</p></div>
+        </article>
+        <article class="fx-info-card">
+          <span class="fx-info-icon"><i class="fa fa-phone-alt" aria-hidden="true"></i></span>
+          <div><small>Phone</small><p>{% if data.contact_number %}<a href="tel:{{ data.contact_number }}">{{ data.contact_number }}</a>{% else %}Not added{% endif %}</p></div>
+        </article>
+        <article class="fx-info-card wide">
+          <span class="fx-info-icon"><i class="fa fa-map-marker-alt" aria-hidden="true"></i></span>
+          <div><small>Address</small><p>{{ data.address|default:"No address added" }}</p></div>
+        </article>
+        <article class="fx-info-card wide">
+          <span class="fx-info-icon"><i class="far fa-calendar-alt" aria-hidden="true"></i></span>
+          <div><small>Joined</small><p>{% if data.admin.date_joined %}{{ data.admin.date_joined|date:"F j, Y" }}{% else %}Not available{% endif %}</p></div>
+        </article>
+      </div>
+
+      <section class="fx-actions" aria-labelledby="fx-quick-actions">
+        <h2 id="fx-quick-actions">Quick actions</h2>
+        <div class="fx-action-grid">
+          <a class="fx-action" href="{% url 'Viewappointment_history' %}"><i class="fa fa-calendar-check" aria-hidden="true"></i>My bookings</a>
+          <a class="fx-action" href="{% url 'services' %}"><i class="fa fa-tools" aria-hidden="true"></i>Browse services</a>
+          <a class="fx-action" href="{% url 'change_password' %}"><i class="fa fa-lock" aria-hidden="true"></i>Change password</a>
+        </div>
+        <a class="fx-logout" href="{% url 'logout' %}"><i class="fa fa-sign-out-alt" aria-hidden="true"></i>Log out</a>
+      </section>
+    </div>
   </div>
-
-
 </section>
-
 {% endblock %}

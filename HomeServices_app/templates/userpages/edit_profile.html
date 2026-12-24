@@ -1,50 +1,178 @@
 {% extends "userpages/user_header_footer.html" %}
+{% block title %}Edit Profile - Fixora{% endblock %}
+{% block extra_head %}
+<script>document.documentElement.classList.add('fx-js');</script>
+<style>
+.fx-edit-page{padding:48px 0 72px}
+.fx-edit-shell{max-width:820px;margin:0 auto}
+.fx-edit-head{margin-bottom:26px}
+.fx-edit-head h1{font-size:clamp(32px,5vw,46px);font-weight:900;letter-spacing:-.8px;margin:14px 0 8px}
+.fx-edit-head p{color:var(--fx-muted);font-size:17px;line-height:1.6;margin:0}
+.fx-edit-card{background:#fff;border:1px solid var(--fx-line);border-radius:28px;box-shadow:var(--fx-shadow);overflow:hidden}
+.fx-edit-cover{height:104px;background:linear-gradient(135deg,#083f3a,#0f766e 62%,#14957f);position:relative;overflow:hidden}
+.fx-edit-cover:after{content:"";position:absolute;right:-80px;top:-115px;width:270px;height:270px;border-radius:50%;background:rgba(255,255,255,.09);box-shadow:-100px 75px 0 -42px rgba(245,158,11,.28)}
+.fx-photo-row{display:flex;align-items:center;gap:22px;padding:0 34px;margin-top:-52px;position:relative;z-index:1}
+.fx-photo-avatar{width:112px;height:112px;border-radius:50%;border:6px solid #fff;background:var(--fx-accent);color:var(--fx-dark);display:grid;place-items:center;font-size:42px;font-weight:900;text-transform:uppercase;overflow:hidden;flex:none;box-shadow:0 16px 36px rgba(8,63,58,.18)}
+.fx-photo-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.fx-photo-copy{padding-top:58px;min-width:0}
+.fx-photo-copy h2{font-size:22px;font-weight:900;margin:0 0 5px}
+.fx-photo-copy p{color:var(--fx-muted);line-height:1.55;margin:0}
+.fx-edit-form{padding:30px 34px 34px}
+.fx-field{margin-bottom:20px}
+.fx-field label{display:block;font-size:15px;font-weight:850;margin-bottom:8px}
+.fx-field .optional{color:var(--fx-muted);font-weight:600}
+.fx-field input[type=text],.fx-field input[type=email],.fx-field input[type=tel],.fx-field textarea{width:100%;border:1.5px solid var(--fx-line);border-radius:14px;background:#fff;color:var(--fx-ink);font:inherit;font-size:16px;line-height:1.45;padding:14px 15px;transition:border-color .15s,box-shadow .15s}
+.fx-field textarea{min-height:112px;resize:vertical}
+.fx-field input::placeholder,.fx-field textarea::placeholder{color:#93a39f}
+.fx-field input:focus,.fx-field textarea:focus{outline:none;border-color:var(--fx-brand);box-shadow:0 0 0 4px rgba(15,118,110,.15)}
+.fx-help{color:var(--fx-muted);font-size:14px;line-height:1.5;margin-top:7px}
+.fx-name-split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fx-full-name{display:none}
+.fx-js .fx-full-name{display:block}
+.fx-js .fx-name-split{display:none}
+.fx-upload{border:1.5px dashed #a9c6c0;background:#fbfdfc;border-radius:18px;padding:20px}
+.fx-upload label{margin-bottom:6px}
+.fx-upload input[type=file]{width:100%;font:inherit;font-size:16px;color:var(--fx-muted);padding:10px 0 2px}
+.fx-upload input[type=file]::file-selector-button{border:0;border-radius:11px;background:var(--fx-brand);color:#fff;font:inherit;font-weight:850;padding:11px 16px;margin-right:12px;cursor:pointer}
+.fx-upload input[type=file]::file-selector-button:hover{background:var(--fx-mid)}
+.fx-form-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:28px;padding-top:24px;border-top:1px solid #edf2f0}
+.fx-save{min-height:54px;border:0;cursor:pointer;font:inherit}
+.fx-save:disabled{opacity:.72;cursor:wait;transform:none}
+.fx-password-link{display:inline-flex;align-items:center;gap:8px;min-height:48px;margin-left:auto;color:var(--fx-brand);font-weight:850;text-decoration:none;padding:10px 4px}
+.fx-password-link:hover{text-decoration:underline}
+@media(max-width:680px){
+  .fx-edit-page{padding:34px 0 54px}
+  .fx-edit-cover{height:88px}
+  .fx-photo-row{flex-direction:column;align-items:flex-start;gap:14px;padding:0 22px;margin-top:-44px}
+  .fx-photo-avatar{width:96px;height:96px;font-size:36px;border-width:5px}
+  .fx-photo-copy{padding-top:0}
+  .fx-edit-form{padding:26px 22px 28px}
+  .fx-name-split{grid-template-columns:1fr;gap:0}
+  .fx-upload{padding:17px}
+  .fx-form-actions{display:grid;grid-template-columns:1fr}
+  .fx-form-actions .fx-btn{width:100%}
+  .fx-password-link{margin:2px auto 0;justify-content:center}
+}
+</style>
+{% endblock %}
 {% block content %}
+<section class="fx-edit-page">
+  <div class="fx-wrap">
+    <div class="fx-edit-shell">
+      <div class="fx-edit-head">
+        <span class="fx-eyebrow">Your account</span>
+        <h1>Edit profile</h1>
+        <p>Update your name, contact details, address and profile photo.</p>
+      </div>
 
-<div class="container mt-5">
-    <h2>Edit Profile</h2>
+      <div class="fx-edit-card">
+        <div class="fx-edit-cover" aria-hidden="true"></div>
+        <div class="fx-photo-row">
+          <div class="fx-photo-avatar" aria-hidden="true">
+            <img id="fx-photo-preview" src="{% if data.profile_pic %}{{ data.profile_pic.url }}{% endif %}" alt="" {% if not data.profile_pic %}hidden{% endif %}>
+            <span id="fx-photo-initial" {% if data.profile_pic %}hidden{% endif %}>{% firstof data.admin.first_name data.admin.username data.admin.email "U" as avatar_name %}{{ avatar_name|slice:":1" }}</span>
+          </div>
+          <div class="fx-photo-copy">
+            <h2>Profile photo</h2>
+            <p>Add a photo so your profile feels personal. You can change it anytime.</p>
+          </div>
+        </div>
 
-    <form method="POST" enctype="multipart/form-data">
-        {% csrf_token %}
+        <form class="fx-edit-form" id="fx-edit-profile-form" method="POST" enctype="multipart/form-data">
+          {% csrf_token %}
 
-        <input type="text" name="first_name" value="{{ data.admin.first_name }}" placeholder="First Name" class="form-control mb-2">
-        <input type="text" name="last_name" value="{{ data.admin.last_name }}" placeholder="Last Name" class="form-control mb-2">
-        <input type="email" name="email" value="{{ data.admin.email }}" placeholder="Email" class="form-control mb-2">
-        <input type="text" name="contact_number" value="{{ data.contact_number }}" placeholder="Phone" class="form-control mb-2">
+          <div class="fx-field fx-full-name">
+            <label for="fx-full-name">Full name</label>
+            <input id="fx-full-name" type="text" autocomplete="name" required value="{% if data.admin.first_name or data.admin.last_name %}{{ data.admin.first_name }} {{ data.admin.last_name }}{% endif %}" placeholder="Your full name">
+          </div>
 
+          <div class="fx-name-split">
+            <div class="fx-field">
+              <label for="fx-first-name">First name</label>
+              <input id="fx-first-name" type="text" name="first_name" autocomplete="given-name" required value="{{ data.admin.first_name }}" placeholder="First name">
+            </div>
+            <div class="fx-field">
+              <label for="fx-last-name">Last name <span class="optional">(optional)</span></label>
+              <input id="fx-last-name" type="text" name="last_name" autocomplete="family-name" value="{{ data.admin.last_name }}" placeholder="Last name">
+            </div>
+          </div>
 
+          <div class="fx-field">
+            <label for="fx-email">Email</label>
+            <input id="fx-email" type="email" name="email" autocomplete="email" required value="{{ data.admin.email }}" placeholder="you@example.com">
+            <div class="fx-help">Used for your account and booking updates.</div>
+          </div>
 
+          <div class="fx-field">
+            <label for="fx-phone">Phone number</label>
+            <input id="fx-phone" type="tel" name="contact_number" autocomplete="tel" inputmode="tel" value="{{ data.contact_number|default:'' }}" placeholder="Your phone number">
+          </div>
 
-        <select name="gender" class="form-control mb-2">
-    <option value="">Select Gender</option>
-    <option value="Male" {% if data.gender == "Male" %}selected{% endif %}>Male</option>
-    <option value="Female" {% if data.gender == "Female" %}selected{% endif %}>Female</option>
-</select>
+          <div class="fx-field">
+            <label for="fx-address">Address</label>
+            <textarea id="fx-address" name="address" autocomplete="street-address" placeholder="House / flat, street, landmark, area">{{ data.address|default:'' }}</textarea>
+            <div class="fx-help">This helps professionals reach you for home services.</div>
+          </div>
 
-<textarea name="address" class="form-control mb-2" placeholder="Address">{{ data.address }}</textarea>
+          <div class="fx-field fx-upload">
+            <label for="fx-profile-pic">Upload profile photo <span class="optional">(optional)</span></label>
+            <div class="fx-help" style="margin-top:0">Choose a clear JPG or PNG image. Leaving this empty keeps your current photo.</div>
+            <input id="fx-profile-pic" type="file" name="profile_pic" accept="image/*">
+          </div>
 
+          <div class="fx-form-actions">
+            <button class="fx-btn fx-btn-brand fx-save" id="fx-save-profile" type="submit"><i class="fa fa-check" aria-hidden="true"></i><span>Save changes</span></button>
+            <a class="fx-btn fx-btn-outline" href="{% url 'userprofile' %}">Cancel</a>
+            <a class="fx-password-link" href="{% url 'change_password' %}"><i class="fa fa-lock" aria-hidden="true"></i>Change password</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+(function () {
+  var form = document.getElementById('fx-edit-profile-form');
+  var fullName = document.getElementById('fx-full-name');
+  var firstName = document.getElementById('fx-first-name');
+  var lastName = document.getElementById('fx-last-name');
+  var photoInput = document.getElementById('fx-profile-pic');
+  var preview = document.getElementById('fx-photo-preview');
+  var initial = document.getElementById('fx-photo-initial');
+  var saveButton = document.getElementById('fx-save-profile');
+  var submitting = false;
 
-{% if data.profile_pic %}
-    <img src="{{ data.profile_pic.url }}" width="100" class="mb-2">
-{% endif %}
+  function syncName() {
+    var parts = fullName.value.trim().split(/\s+/).filter(Boolean);
+    firstName.value = parts.shift() || '';
+    lastName.value = parts.join(' ');
+  }
 
-        <input type="file" name="profile_pic" class="form-control mb-3">
+  fullName.addEventListener('input', syncName);
+  syncName();
 
+  photoInput.addEventListener('change', function () {
+    var file = photoInput.files && photoInput.files[0];
+    if (!file || !window.FileReader) return;
+    var reader = new FileReader();
+    reader.onload = function (event) {
+      preview.src = event.target.result;
+      preview.hidden = false;
+      initial.hidden = true;
+    };
+    reader.readAsDataURL(file);
+  });
 
-
-
-
-<button type="submit" class="btn btn-success"
-    onclick="this.disabled=true; this.innerText='Updating...'; this.form.submit();">
-    Update Profile
-</button>
-
-
-<a href="{% url 'change_password' %}" class="btn btn-warning mt-2">
-    Change Password
-</a>
-
-    </form>
-</div>
-
+  form.addEventListener('submit', function (event) {
+    syncName();
+    if (submitting) {
+      event.preventDefault();
+      return;
+    }
+    submitting = true;
+    saveButton.disabled = true;
+    saveButton.querySelector('span').textContent = 'Saving...';
+  });
+})();
+</script>
 {% endblock %}
