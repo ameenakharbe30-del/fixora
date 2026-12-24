@@ -12,32 +12,12 @@
   {% endfor %}
 {% endif %}
 
-<form action="" method="post" enctype="multipart/form-data">
+<form action="" method="post">
   {% csrf_token %}
 
   <div class="field">
-    <div class="avatar-row">
-      <label class="avatar-upload" for="profile_pic" aria-label="Upload profile picture (optional)">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
-        <img id="avatar-preview" alt="">
-        <input type="file" id="profile_pic" name="profile_pic" accept="image/*">
-      </label>
-      <div class="avatar-text">
-        <strong>Profile picture <span class="optional">(optional)</span></strong>
-        Tap the circle to add a photo. You can skip this and add one later.
-      </div>
-    </div>
-  </div>
-
-  <div class="grid-2">
-    <div class="field">
-      <label for="firstname">First name</label>
-      <input type="text" id="firstname" name="firstname" placeholder="e.g. Ameena" autocomplete="given-name" required>
-    </div>
-    <div class="field">
-      <label for="lastname">Last name</label>
-      <input type="text" id="lastname" name="lastname" placeholder="e.g. Khan" autocomplete="family-name" required>
-    </div>
+    <label for="fullname">Full name</label>
+    <input type="text" id="fullname" name="fullname" placeholder="e.g. Ameena Khan" autocomplete="name" required>
   </div>
 
   <div class="field">
@@ -46,20 +26,9 @@
     <div class="hint">Your verification code (OTP) will be sent to this email.</div>
   </div>
 
-  <div class="grid-2">
-    <div class="field">
-      <label for="contactnumber">Contact number</label>
-      <input type="tel" id="contactnumber" name="contactnumber" placeholder="98765 43210" autocomplete="tel" inputmode="tel" required>
-    </div>
-    <div class="field">
-      <label for="gender">Gender</label>
-      <select id="gender" name="gender" autocomplete="sex" required>
-        <option value="" disabled selected>Select</option>
-        <option value="Male">Male</option>
-        <option value="Female">Female</option>
-        <option value="Other">Other</option>
-      </select>
-    </div>
+  <div class="field">
+    <label for="contactnumber">Contact number</label>
+    <input type="tel" id="contactnumber" name="contactnumber" placeholder="98765 43210" autocomplete="tel" inputmode="tel" required>
   </div>
 
   <div class="field">
@@ -67,24 +36,14 @@
     <textarea id="address" name="address" rows="3" placeholder="House / flat, street, area, city" autocomplete="street-address" required></textarea>
   </div>
 
-  <div class="grid-2">
-    <div class="field">
-      <label for="password">Set password</label>
-      <div class="input-wrap">
-        <input type="password" id="password" name="password" placeholder="Create a password" autocomplete="new-password" required>
-        <button type="button" class="toggle-pw" data-toggle-pw="password" aria-label="Show password">Show</button>
-      </div>
-      <div class="strength" aria-hidden="true"><div class="strength-bar" id="strength-bar"></div></div>
-      <div class="hint" id="strength-hint">Use at least 8 characters with a mix of letters and numbers.</div>
+  <div class="field">
+    <label for="password">Create password</label>
+    <div class="input-wrap">
+      <input type="password" id="password" name="password" placeholder="Create a password" autocomplete="new-password" required>
+      <button type="button" class="toggle-pw" data-toggle-pw="password" aria-label="Show password">Show</button>
     </div>
-    <div class="field">
-      <label for="cpassword">Confirm password</label>
-      <div class="input-wrap">
-        <input type="password" id="cpassword" name="cpassword" placeholder="Repeat your password" autocomplete="new-password" required>
-        <button type="button" class="toggle-pw" data-toggle-pw="cpassword" aria-label="Show password">Show</button>
-      </div>
-      <div class="hint" id="match-hint"></div>
-    </div>
+    <div class="strength" aria-hidden="true"><div class="strength-bar" id="strength-bar"></div></div>
+    <div class="hint" id="strength-hint">Use at least 8 characters with a mix of letters and numbers.</div>
   </div>
 
   <button type="submit" class="btn btn-primary">Create account</button>
@@ -95,22 +54,10 @@
 
 {% block scripts %}
 <script>
-  // Avatar preview
-  var picInput = document.getElementById("profile_pic");
-  var preview = document.getElementById("avatar-preview");
-  picInput.addEventListener("change", function () {
-    if (picInput.files && picInput.files[0]) {
-      preview.src = URL.createObjectURL(picInput.files[0]);
-      preview.style.display = "block";
-    }
-  });
-
-  // Password strength + match hints (guidance only; server still validates)
+  // Password strength hint (guidance only)
   var pw = document.getElementById("password");
-  var cpw = document.getElementById("cpassword");
   var bar = document.getElementById("strength-bar");
   var strengthHint = document.getElementById("strength-hint");
-  var matchHint = document.getElementById("match-hint");
 
   function scorePassword(v) {
     var s = 0;
@@ -121,7 +68,7 @@
     if (/[^A-Za-z0-9]/.test(v)) s++;
     return s;
   }
-  function updateStrength() {
+  pw.addEventListener("input", function () {
     var v = pw.value, s = scorePassword(v);
     var widths = ["0%", "20%", "40%", "60%", "80%", "100%"];
     var colors = ["#b42318", "#b42318", "#dc6803", "#f59e0b", "#12b76a", "#067647"];
@@ -136,14 +83,6 @@
     bar.style.width = v ? widths[s] : "0%";
     bar.style.background = colors[s];
     strengthHint.textContent = v ? labels[s] : labels[0];
-  }
-  function updateMatch() {
-    if (!cpw.value) { matchHint.textContent = ""; matchHint.className = "hint"; return; }
-    var match = pw.value === cpw.value;
-    matchHint.textContent = match ? "Passwords match." : "Passwords do not match yet.";
-    matchHint.className = "hint " + (match ? "good" : "bad");
-  }
-  pw.addEventListener("input", function () { updateStrength(); updateMatch(); });
-  cpw.addEventListener("input", updateMatch);
+  });
 </script>
 {% endblock %}

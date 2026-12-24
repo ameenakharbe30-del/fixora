@@ -16,18 +16,17 @@ from .models import users
     OTP_RESEND_COOLDOWN_SECONDS=0,
 )
 class OTPRegistrationTests(TestCase):
-    def register(self, email="new.user@example.com", password="TestPass123!"):
+    def register(
+        self, email="new.user@example.com", password="TestPass123!", fullname="New User"
+    ):
         return self.client.post(
             reverse("user_registration"),
             {
-                "firstname": "New",
-                "lastname": "User",
+                "fullname": fullname,
                 "email": email,
                 "contactnumber": "9999999999",
                 "address": "Test address",
-                "gender": "female",
                 "password": password,
-                "cpassword": password,
             },
         )
 
@@ -44,6 +43,11 @@ class OTPRegistrationTests(TestCase):
         self.assertRedirects(response, reverse("verify_otp", args=[profile.id]))
         self.assertFalse(profile.admin.is_active)
         self.assertFalse(profile.is_verified)
+        # Full name is split for display; no gender/photo needed to register.
+        self.assertEqual(profile.admin.first_name, "New")
+        self.assertEqual(profile.admin.last_name, "User")
+        self.assertFalse(profile.gender)
+        self.assertFalse(profile.profile_pic)
         self.assertTrue(profile.otp)  # hashed OTP is stored
         self.assertIsNotNone(profile.otp_expires_at)
 
@@ -52,6 +56,24 @@ class OTPRegistrationTests(TestCase):
         self.assertEqual(mail.outbox[0].from_email, "fixora@example.com")
         # Plain OTP must not be what is stored in the database.
         self.assertNotEqual(profile.otp, otp)
+
+    def test_registration_page_has_simplified_fields(self):
+        response = self.client.get(reverse("user_registration"))
+
+        self.assertEqual(response.status_code, 200)
+        for field in [b'name="fullname"', b'name="email"', b'name="contactnumber"',
+                      b'name="address"', b'name="password"']:
+            self.assertIn(field, response.content)
+        for removed in [b'name="firstname"', b'name="lastname"', b'name="gender"',
+                        b'name="cpassword"', b'name="profile_pic"']:
+            self.assertNotIn(removed, response.content)
+
+    def test_single_word_name_registers(self):
+        self.register(email="single@example.com", fullname="Ameena")
+
+        profile = users.objects.get(admin__email="single@example.com")
+        self.assertEqual(profile.admin.first_name, "Ameena")
+        self.assertEqual(profile.admin.last_name, "")
 
     def test_correct_otp_verifies_and_activates_user(self):
         self.register()

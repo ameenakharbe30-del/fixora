@@ -144,20 +144,31 @@ class User_Register(View):
         return render(request, "user_register.html")
 
     def post(self, request):
-        first_name = (request.POST.get("firstname") or "").strip()
-        last_name = (request.POST.get("lastname") or "").strip()
+        # One "Full name" field; split for Django's first/last name fields so
+        # existing templates showing "first_name last_name" keep working.
+        # Legacy firstname/lastname posts are still accepted.
+        full_name = " ".join((request.POST.get("fullname") or "").split())
+        if not full_name:
+            full_name = " ".join(
+                part
+                for part in [
+                    (request.POST.get("firstname") or "").strip(),
+                    (request.POST.get("lastname") or "").strip(),
+                ]
+                if part
+            )
+        name_parts = full_name.split(" ", 1)
+        first_name = name_parts[0] if name_parts else ""
+        last_name = name_parts[1] if len(name_parts) > 1 else ""
         email = (request.POST.get("email") or "").strip().lower()
         contact_number = request.POST.get("contactnumber")
         address = request.POST.get("address")
-        gender = request.POST.get("gender")
-        profile_pic = request.FILES.get("profile_pic")
+        # No gender or profile photo at registration; both model fields are
+        # blank/null and users can add a photo later from their profile.
         password = request.POST.get("password") or ""
-        cpassword = request.POST.get("cpassword") or ""
 
         if not email or not password:
             return render(request, "user_register.html", {"msg": "Email and password are required."})
-        if password != cpassword:
-            return render(request, "user_register.html", {"msg": "Passwords do not match!"})
 
         # Duplicate email: never crash with an IntegrityError.
         existing_user = (
@@ -188,8 +199,6 @@ class User_Register(View):
                 admin=new_user,
                 contact_number=contact_number,
                 address=address,
-                gender=gender,
-                profile_pic=profile_pic,
                 is_verified=False,
             )
 
