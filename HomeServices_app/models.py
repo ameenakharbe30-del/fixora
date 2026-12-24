@@ -13,7 +13,11 @@ class users(models.Model):
     profile_pic = models.FileField(upload_to='workers_pic/', blank=True, null=True)
 
     is_verified = models.BooleanField(default=False)
-    otp = models.CharField(max_length=6, blank=True, null=True)   
+    # Stores a hash of the OTP, never the plain OTP itself.
+    otp = models.CharField(max_length=128, blank=True, null=True)
+    otp_expires_at = models.DateTimeField(blank=True, null=True)
+    otp_attempts = models.PositiveSmallIntegerField(default=0)
+    otp_last_sent_at = models.DateTimeField(blank=True, null=True)
     
 class workers(models.Model):
     admin = models.OneToOneField(User, on_delete=models.CASCADE)

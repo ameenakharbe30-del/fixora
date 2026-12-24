@@ -57,6 +57,7 @@ urlpatterns =[
     path('manageusers/', views.manageusers.as_view(), name='manageusers'),
     path('verify_worker/<str:action>/<int:id>/', views.verify_worker.as_view(), name='verify_worker'),
     path('verify-otp/<int:user_id>/', views.VerifyOTP.as_view(), name='verify_otp'),
+    path('resend-otp/<int:user_id>/', views.ResendOTP.as_view(), name='resend_otp'),
 
     path('AddCountry/', views.AddCountry.as_view(), name='AddCountry'),
     path('ManageCountry/', views.ManageCountry.as_view(), name='ManageCountry'),

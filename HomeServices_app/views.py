@@ -1,4 +1,6 @@
-from datetime import datetime
+from datetime import datetime, timedelta
+import logging
+import secrets
 import email
 import os
 import random
@@ -6,7 +8,9 @@ from urllib import request
 from django.db.models import Q
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 
-from django.contrib.auth.hashers import make_password
+from django.conf import settings
+from django.contrib.auth.hashers import check_password, make_password
+from django.utils import timezone
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import User
 from django.http import HttpResponseRedirect, HttpResponse
@@ -36,6 +40,8 @@ class Commenlib:
         self.DEFAULT_REDIRECT_PATH={'ROOT':'/'}
 
 common_lib = Commenlib()
+
+logger = logging.getLogger(__name__)
 
 # Create your views here.
 class Login(View):
@@ -81,78 +87,114 @@ from django.views import View
 from django.contrib.auth.models import User
 from .models import users  # your profile model
 
-# views.py
+# --- OTP helpers -----------------------------------------------------------
+
+def _issue_otp(profile):
+    """Generate a fresh OTP for a profile, store only its hash, return plain OTP."""
+    otp = f"{secrets.randbelow(900000) + 100000:06d}"
+    now = timezone.now()
+    profile.otp = make_password(otp)
+    profile.otp_expires_at = now + timedelta(minutes=settings.OTP_EXPIRY_MINUTES)
+    profile.otp_attempts = 0
+    profile.otp_last_sent_at = now
+    profile.save(update_fields=["otp", "otp_expires_at", "otp_attempts", "otp_last_sent_at"])
+    return otp
+
+
+def _send_otp_email(profile, otp):
+    """Send the OTP email. Returns True only if Django reports 1 message sent."""
+    recipient = profile.admin.email
+    try:
+        sent = send_mail(
+            "Fixora OTP Verification",
+            (
+                f"Your Fixora verification code is {otp}. "
+                f"It expires in {settings.OTP_EXPIRY_MINUTES} minutes. "
+                "If you did not create a Fixora account, ignore this email."
+            ),
+            settings.DEFAULT_FROM_EMAIL,
+            [recipient],
+            fail_silently=False,
+        )
+    except Exception:
+        logger.exception("Failed to send Fixora OTP email")
+        return False
+    return sent == 1
+
+
+def _otp_redirect_with_message(request, profile, otp_sent, resent=False):
+    if otp_sent:
+        messages.success(
+            request,
+            "A new OTP has been sent to your email." if resent else "OTP sent to your email.",
+        )
+    else:
+        # Never reveal the OTP itself in a page message.
+        messages.error(
+            request,
+            "We could not send the OTP email. Please check the email settings "
+            "or use Resend OTP to try again.",
+        )
+    return redirect("verify_otp", user_id=profile.id)
+
+
 class User_Register(View):
 
     def get(self, request):
-        return render(request, 'user_register.html')
+        return render(request, "user_register.html")
 
     def post(self, request):
-        first_name = request.POST.get('firstname')
-        last_name = request.POST.get('lastname')
-        email = request.POST.get('email')
-        contact_number = request.POST.get('contactnumber')
-        address = request.POST.get('address')
-        gender = request.POST.get('gender')
-        profile_pic = request.FILES.get('profile_pic')
-        password = request.POST.get('password')
-        cpassword = request.POST.get('cpassword')
+        first_name = (request.POST.get("firstname") or "").strip()
+        last_name = (request.POST.get("lastname") or "").strip()
+        email = (request.POST.get("email") or "").strip().lower()
+        contact_number = request.POST.get("contactnumber")
+        address = request.POST.get("address")
+        gender = request.POST.get("gender")
+        profile_pic = request.FILES.get("profile_pic")
+        password = request.POST.get("password") or ""
+        cpassword = request.POST.get("cpassword") or ""
 
-        # 🔐 Check password match
+        if not email or not password:
+            return render(request, "user_register.html", {"msg": "Email and password are required."})
         if password != cpassword:
-            return render(request, 'user_register.html', {'msg': "Passwords do not match!"})
+            return render(request, "user_register.html", {"msg": "Passwords do not match!"})
 
-        # ✅ Generate OTP
-        otp = random.randint(100000, 999999)
-
-        # ✅ Create Django User (inactive until OTP verified)
-        new_user = User.objects.create(
-            username=email,
-            email=email,
-            password=make_password(password),
-            first_name=first_name,
-            last_name=last_name,
-            is_active=False,   # important! cannot login until verified
-            is_staff=False,
+        # Duplicate email: never crash with an IntegrityError.
+        existing_user = (
+            User.objects.filter(username__iexact=email).first()
+            or User.objects.filter(email__iexact=email).first()
         )
+        if existing_user is not None:
+            profile = users.objects.filter(admin=existing_user).first()
+            if profile is not None and not profile.is_verified and not existing_user.is_active:
+                # Same person retrying before verifying: issue a fresh OTP
+                # to that email address instead of creating a second account.
+                otp = _issue_otp(profile)
+                return _otp_redirect_with_message(request, profile, _send_otp_email(profile, otp), resent=True)
+            messages.info(request, "An account with this email already exists. Please log in instead.")
+            return redirect("login")
 
-        # ✅ Create Profile (users model)
-        user_obj = users.objects.create(
-            admin=new_user,
-            contact_number=contact_number,
-            address=address,
-            gender=gender,
-            otp=otp,
-            is_verified=False
-        )
-
-        if profile_pic:
-            user_obj.profile_pic = profile_pic
-
-        user_obj.save()
-
-
-        otp_sent = False
-        try:
-            send_mail(
-                'Fixora OTP Verification',
-                f'Your OTP is {otp}',
-                os.environ.get('EMAIL_USER'),  # must match EMAIL_HOST_USER
-                [email],
-                fail_silently=True,
+        with transaction.atomic():
+            new_user = User.objects.create(
+                username=email,
+                email=email,
+                password=make_password(password),
+                first_name=first_name,
+                last_name=last_name,
+                is_active=False,  # cannot log in until OTP is verified
+                is_staff=False,
             )
-            otp_sent = True
-        except Exception as e:
-            print("Email failed:", e)
+            profile = users.objects.create(
+                admin=new_user,
+                contact_number=contact_number,
+                address=address,
+                gender=gender,
+                profile_pic=profile_pic,
+                is_verified=False,
+            )
 
-        if otp_sent:
-            messages.success(request, "OTP sent to your email")
-        else:
-            messages.warning(request, f"Email failed. Your OTP is: {otp}")
-
-
-        return redirect('verify_otp', user_id=user_obj.id)
-
+        otp = _issue_otp(profile)
+        return _otp_redirect_with_message(request, profile, _send_otp_email(profile, otp))
 
 
 class Worker_Register(View):
@@ -216,37 +258,79 @@ class Worker_Register(View):
 
 
 
-# views.py
 class VerifyOTP(View):
 
     def get(self, request, user_id):
-        return render(request, 'userpages/verify_otp.html', {'user_id': user_id})
+        profile = get_object_or_404(users.objects.select_related("admin"), id=user_id)
+        if profile.is_verified:
+            messages.info(request, "Your account is already verified. Please log in.")
+            return redirect("login")
+        return render(request, "userpages/verify_otp.html", {"user_id": profile.id})
 
     def post(self, request, user_id):
-        entered_otp = request.POST.get('otp')
-        user_obj = users.objects.get(id=user_id)
+        profile = get_object_or_404(users.objects.select_related("admin"), id=user_id)
+        if profile.is_verified:
+            messages.info(request, "Your account is already verified. Please log in.")
+            return redirect("login")
 
-        # ✅ Compare OTP
-        if str(user_obj.otp) == str(entered_otp):
-            user_obj.is_verified = True
-            user_obj.otp = None
-            user_obj.save()
+        entered_otp = (request.POST.get("otp") or "").strip()
 
-            # Activate Django user so they can login
-            user_obj.admin.is_active = True
-            user_obj.admin.save()
+        if not profile.otp or profile.otp_expires_at is None or timezone.now() > profile.otp_expires_at:
+            messages.error(request, "This OTP has expired. Please request a new one with Resend OTP.")
+            return render(request, "userpages/verify_otp.html", {"user_id": profile.id})
 
-            messages.success(request, "OTP verified successfully! You can now login.")
-            return redirect('login')
+        if profile.otp_attempts >= settings.OTP_MAX_ATTEMPTS:
+            messages.error(request, "Too many incorrect attempts. Please request a new OTP with Resend OTP.")
+            return render(request, "userpages/verify_otp.html", {"user_id": profile.id})
+
+        if entered_otp and check_password(entered_otp, profile.otp):
+            with transaction.atomic():
+                profile.is_verified = True
+                profile.otp = None
+                profile.otp_expires_at = None
+                profile.otp_attempts = 0
+                profile.save(update_fields=["is_verified", "otp", "otp_expires_at", "otp_attempts"])
+                profile.admin.is_active = True
+                profile.admin.save(update_fields=["is_active"])
+            messages.success(request, "OTP verified successfully! You can now log in.")
+            return redirect("login")
+
+        profile.otp_attempts += 1
+        update_fields = ["otp_attempts"]
+        if profile.otp_attempts >= settings.OTP_MAX_ATTEMPTS:
+            # Invalidate the code so it cannot be brute-forced further.
+            profile.otp = None
+            profile.otp_expires_at = None
+            update_fields += ["otp", "otp_expires_at"]
+            messages.error(request, "Too many incorrect attempts. Please request a new OTP with Resend OTP.")
         else:
-            messages.error(request, "Invalid OTP. Please try again.")
-            return render(request, 'userpages/verify_otp.html', {
-                'user_id': user_id
-            })
+            remaining = settings.OTP_MAX_ATTEMPTS - profile.otp_attempts
+            messages.error(request, f"Invalid OTP. {remaining} attempt(s) remaining.")
+        profile.save(update_fields=update_fields)
+        return render(request, "userpages/verify_otp.html", {"user_id": profile.id})
 
 
+class ResendOTP(View):
 
+    def post(self, request, user_id):
+        profile = get_object_or_404(users.objects.select_related("admin"), id=user_id)
+        if profile.is_verified:
+            messages.info(request, "Your account is already verified. Please log in.")
+            return redirect("login")
 
+        cooldown = settings.OTP_RESEND_COOLDOWN_SECONDS
+        if profile.otp_last_sent_at and cooldown:
+            elapsed = (timezone.now() - profile.otp_last_sent_at).total_seconds()
+            if elapsed < cooldown:
+                wait = int(cooldown - elapsed) + 1
+                messages.warning(request, f"Please wait {wait} seconds before requesting another OTP.")
+                return redirect("verify_otp", user_id=profile.id)
+
+        otp = _issue_otp(profile)
+        return _otp_redirect_with_message(request, profile, _send_otp_email(profile, otp), resent=True)
+
+    def get(self, request, user_id):
+        return redirect("verify_otp", user_id=user_id)
 
 
 class home(LoginRequiredMixin, View):

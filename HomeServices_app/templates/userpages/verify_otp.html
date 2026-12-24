@@ -81,6 +81,12 @@
         <input type="text" name="otp" placeholder="Enter OTP" required>
         <button type="submit">Verify OTP</button>
     </form>
+
+    <p style="font-size: 13px; color: #555;">The OTP expires in 10 minutes.</p>
+    <form method="POST" action="{% url 'resend_otp' user_id %}" style="margin-top: 10px;">
+        {% csrf_token %}
+        <button type="submit" style="background: white; color: #007bff; border: 1px solid #007bff;">Resend OTP</button>
+    </form>
 </div>
 
 </body>
