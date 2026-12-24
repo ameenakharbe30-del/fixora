@@ -543,8 +543,12 @@ class bookservice(UserRequiredMixin, View):
         service_request.save()
 
 
-        messages.success(request, "Service booked successfully!")
-        return redirect('index')
+        messages.success(
+            request,
+            f"Booking confirmed for {service_id.Name}. "
+            "Status: Pending — a professional will be assigned soon.",
+        )
+        return redirect('Viewappointment_history')
 
 class admmin_home(AdminRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
@@ -1052,35 +1056,40 @@ class WorkerCompletedTasks(WorkerRequiredMixin, View):
 
 class Viewappointment_history(UserRequiredMixin, View):
     login_url = common_lib.DEFAULT_REDIRECT_PATH['ROOT']
+
+    def get(self, request):
+        bookings = list(
+            ServiceRequests.objects.filter(user__admin=request.user)
+            .select_related('service', 'city', 'worker', 'worker__admin')
+            .prefetch_related('response_set__assigned_worker__admin')
+            .order_by('-dateofrequest', '-id')
+        )
+        for booking in bookings:
+            booking.response = next(iter(booking.response_set.all()), None)
+            if booking.status == 'cancelled':
+                booking.display_status = 'cancelled'
+            elif booking.status == 'completed' or (
+                booking.response and booking.response.status
+            ):
+                booking.display_status = 'completed'
+            elif booking.status == 'assigned' or booking.worker_id or booking.response:
+                booking.display_status = 'assigned'
+            else:
+                booking.display_status = 'pending'
+            booking.status_label = booking.display_status.capitalize()
+            booking.assigned_worker = booking.worker or (
+                booking.response.assigned_worker if booking.response else None
+            )
+            booking.can_cancel = booking.display_status in ('pending', 'assigned')
+        return render(
+            request,
+            'userpages/appointment_history.html',
+            {'bookings': bookings},
+        )
+
+    # Older links/forms posted here; show the same page.
     def post(self, request):
-            # Get the logged-in user's ID
-            user_id = request.user.id
-
-            # Query request data for the logged-in user
-            requests_data = ServiceRequests.objects.filter(user__admin_id=user_id)
-
-            # Initialize lists to store request and response data
-            request_list = []
-            response_list = []
-
-            for request_data in requests_data:
-                # Check if a response exists for the request
-                response = Response.objects.filter(requests=request_data).first()
-
-                if response:
-                    # If a response exists, add it to the response list
-                    response_list.append(response)
-                else:
-                    # If no response exists, add the request to the request list
-                    request_list.append(request_data)
-
-            context = {
-                'requests': request_list,
-                'responses': response_list,
-            }
-
-            return render(request, 'userpages/appointment_history.html', context)
-    
+        return self.get(request)
 
 
 class CancelRequest(LoginRequiredMixin, View):
@@ -1092,7 +1101,10 @@ class CancelRequest(LoginRequiredMixin, View):
         else:
             booking = get_object_or_404(ServiceRequests, id=id, user__admin=request.user)
             redirect_to = '/Viewappointment_history/'
-        if booking.status != 'completed':
+        already_completed = booking.status == 'completed' or Response.objects.filter(
+            requests=booking, status=True
+        ).exists()
+        if not already_completed and booking.status != 'cancelled':
             booking.status = 'cancelled'
             booking.save(update_fields=['status'])
             messages.success(request, "Booking cancelled.")

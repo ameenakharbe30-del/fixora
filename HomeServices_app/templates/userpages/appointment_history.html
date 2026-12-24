@@ -1,179 +1,86 @@
 {% extends "userpages/user_header_footer.html" %}
-{% block content %}
-{% load static %}
-
+{% block title %}My bookings - Fixora{% endblock %}
+{% block extra_head %}
 <style>
-    .progress-container {
-    display: flex;
-    justify-content: space-between;
-    position: relative;
-    margin: 15px 0;
+.fx-bookings-page{padding:48px 0 80px;background:#f7f8f7;min-height:60vh}
+.fx-bookings-wrap{max-width:880px;margin:0 auto;padding:0 20px}
+.fx-bookings-page h1{font-size:34px;line-height:1.15;font-weight:650;letter-spacing:-.02em;margin:0 0 28px}
+.fx-booking-card{display:grid;grid-template-columns:180px minmax(0,1fr);background:#fff;border:1px solid #e3e8e5;border-radius:16px;box-shadow:0 1px 3px rgba(20,32,30,.04);overflow:hidden;margin-bottom:18px}
+.fx-booking-media{min-height:100%;background:#e9efec;display:grid;place-items:center;color:#8aa39b;overflow:hidden}
+.fx-booking-media img{width:100%;height:100%;min-height:180px;object-fit:cover;display:block}
+.fx-booking-media i{font-size:40px}
+.fx-booking-body{padding:22px 24px;min-width:0}
+.fx-booking-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.fx-booking-top h2{font-size:20px;font-weight:650;letter-spacing:-.01em;margin:0}
+.fx-booking-price{font-size:19px;font-weight:650;white-space:nowrap}
+.fx-booking-price small{display:block;color:#7a8a86;font-size:12px;font-weight:500;text-align:right;margin-top:2px}
+.fx-status{display:inline-block;margin-top:10px;padding:4px 11px;border-radius:999px;font-size:12.5px;font-weight:650}
+.fx-status-pending{background:#fff4e0;color:#9a5b00}
+.fx-status-assigned{background:#e6f4f1;color:#0f766e}
+.fx-status-completed{background:#e7f6ec;color:#157347}
+.fx-status-cancelled{background:#f1f2f1;color:#66706c}
+.fx-booking-problem{color:#2c3a37;font-size:15px;line-height:1.55;margin:14px 0 0;overflow-wrap:anywhere}
+.fx-booking-meta{color:#5b6b68;font-size:14px;line-height:1.65;margin:10px 0 0;overflow-wrap:anywhere}
+.fx-booking-actions{margin-top:16px}
+.fx-cancel-btn{height:42px;padding:0 18px;border:1px solid #e3c8c4;border-radius:10px;background:#fff;color:#b42318;font-size:14.5px;font-weight:650;cursor:pointer}
+.fx-cancel-btn:hover{background:#fef3f2}
+.fx-bookings-empty{background:#fff;border:1px solid #e3e8e5;border-radius:16px;padding:48px 28px;text-align:center}
+.fx-bookings-empty h2{font-size:21px;font-weight:650;margin:0 0 8px}
+.fx-bookings-empty p{color:#5b6b68;margin:0 0 24px}
+.fx-browse-btn{display:inline-block;padding:13px 26px;border-radius:10px;background:var(--fx-brand);color:#fff;font-weight:650;text-decoration:none}
+.fx-browse-btn:hover{background:var(--fx-mid);color:#fff;text-decoration:none}
+@media(max-width:620px){
+  .fx-bookings-page{padding:32px 0 56px}
+  .fx-bookings-wrap{padding:0 16px}
+  .fx-bookings-page h1{font-size:29px;margin-bottom:22px}
+  .fx-booking-card{grid-template-columns:1fr}
+  .fx-booking-media{height:170px}
+  .fx-booking-media img{min-height:170px}
+  .fx-booking-body{padding:20px}
+  .fx-cancel-btn{width:100%;height:48px}
 }
-
-.progress-container::before {
-    content: "";
-    position: absolute;
-    top: 14px;
-    left: 0;
-    width: 100%;
-    height: 4px;
-    background: #e0e0e0;
-    z-index: 0;
-    border-radius: 10px;
-}
-
-.progress-step {
-    text-align: center;
-    position: relative;
-    z-index: 1;
-    width: 33%;
-}
-
-.progress-step .circle {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: #dcdcdc;
-    color: white;
-    line-height: 30px;
-    font-size: 14px;
-    margin: auto;
-    font-weight: bold;
-    transition: 0.3s;
-}
-
-.progress-step.active .circle {
-    background: #c49b63;
-}
-
-.progress-step .label {
-    font-size: 12px;
-    margin-top: 6px;
-    color: #555;
-    font-weight: 500;
-}
-
-
-    body {
-        background: #f4f6f9;
-    }
-
-    h2 {
-        font-weight: 700;
-        color: #2c3e50;
-    }
-
-    h5 {
-        font-weight: 600;
-        color: #444;
-        margin-top: 30px;
-    }
-
-    .premium-card {
-        background: #ffffff;
-        border-radius: 15px;
-        padding: 20px;
-        margin-bottom: 20px;
-        box-shadow: 0 6px 18px rgba(0,0,0,0.08);
-        transition: 0.3s;
-        border-left: 5px solid #c49b63;
-    }
-
-    .premium-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 10px 25px rgba(0,0,0,0.12);
-    }
-
-    .service-title {
-        font-size: 18px;
-        font-weight: 600;
-        color: #222;
-    }
-
-    .info-text {
-        font-size: 14px;
-        color: #666;
-        margin-bottom: 5px;
-    }
-
-    .status-badge {
-        padding: 5px 12px;
-        border-radius: 20px;
-        font-size: 12px;
-        font-weight: 500;
-    }
-
-    .pending {
-        background: #fff3cd;
-        color: #856404;
-    }
-
-    .completed {
-        background: #d4edda;
-        color: #155724;
-    }
-
-    .action-btn {
-        border-radius: 20px;
-        padding: 5px 15px;
-        font-size: 13px;
-    }
-
-    .section-box {
-        background: white;
-        padding: 25px;
-        border-radius: 15px;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-        margin-bottom: 30px;
-    }
 </style>
+{% endblock %}
+{% block content %}
+<section class="fx-bookings-page">
+  <div class="fx-bookings-wrap">
+    <h1>My bookings</h1>
 
-
-
-
-
-
-    <!-- RESPONSE DATA -->
-    <div class="section-box">
-        <h5>Track Your Service</h5>
-
-        {% for response in responses %}
-        <div class="premium-card">
-
-            <div class="service-title">
-                {{ response.requests.service.Name }}
-            </div>
-
-            <div class="info-text">
-                📅 Requested: {{ response.requests.dateofrequest|date:"Y-m-d" }}
-            </div>
-
-            <div class="info-text">
-                🛠 Service Date: {{ response.Date|date:"Y-m-d" }}
-            </div>
-
-            <div class="info-text">
-                👨‍🔧 Worker: {{ response.assigned_worker.admin.first_name }}
-            </div>
-
-            <div class="info-text">
-                👤 User: {{ response.requests.user.admin.first_name }}
-            </div>
-
-            <div class="mt-2">
-                {% if response.status == True %}
-                    <span class="status-badge completed">Completed</span>
-                {% else %}
-                    <span class="status-badge pending">Pending</span>
-                {% endif %}
-            </div>
-
+    {% for booking in bookings %}
+    <article class="fx-booking-card">
+      <div class="fx-booking-media">
+        {% include "userpages/_service_media.html" with service=booking.service %}
+      </div>
+      <div class="fx-booking-body">
+        <div class="fx-booking-top">
+          <h2>{{ booking.service.Name }}</h2>
+          <div class="fx-booking-price">₹{{ booking.service.price }}<small>starting price</small></div>
         </div>
-        {% empty %}
-        <p>No service updates yet</p>
-        {% endfor %}
+        <span class="fx-status fx-status-{{ booking.display_status }}">{{ booking.status_label }}</span>
+
+        {% if booking.Problem_Description %}<p class="fx-booking-problem">{{ booking.Problem_Description }}</p>{% endif %}
+
+        <p class="fx-booking-meta">
+          Booked {{ booking.dateofrequest|date:"d M Y" }}<br>
+          {{ booking.House_No }}{% if booking.House_No and booking.Address %}, {% endif %}{{ booking.Address }}, {{ booking.city.name }}{% if booking.pin %} – {{ booking.pin }}{% endif %}
+          {% if booking.assigned_worker %}<br>Professional: {{ booking.assigned_worker.admin.get_full_name|default:booking.assigned_worker.admin.username }}{% endif %}
+        </p>
+
+        {% if booking.can_cancel %}
+        <form class="fx-booking-actions" method="post" action="{% url 'CancelRequest' booking.id %}" onsubmit="return confirm('Cancel this booking?')">
+          {% csrf_token %}
+          <button class="fx-cancel-btn" type="submit">Cancel booking</button>
+        </form>
+        {% endif %}
+      </div>
+    </article>
+    {% empty %}
+    <div class="fx-bookings-empty">
+      <h2>No bookings yet</h2>
+      <p>When you book a service, it will appear here.</p>
+      <a class="fx-browse-btn" href="{% url 'services' %}">Browse services</a>
     </div>
-
-</div>
-
+    {% endfor %}
+  </div>
+</section>
 {% endblock %}

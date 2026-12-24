@@ -9,7 +9,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import City, Country, ServiceCatogarys, ServiceRequests, State, users
+from .models import City, Country, Response, ServiceCatogarys, ServiceRequests, State, users, workers
 
 
 @override_settings(
@@ -345,7 +345,9 @@ class StarterServicesAndHomepageTests(TestCase):
         )
 
         self.assertRedirects(
-            post_response, reverse("index"), fetch_redirect_response=False
+            post_response,
+            reverse("Viewappointment_history"),
+            fetch_redirect_response=False,
         )
         booking = ServiceRequests.objects.get(user=profile, service=service)
         self.assertEqual(booking.Problem_Description, "AC is not cooling")
@@ -425,3 +427,91 @@ class SecurityTests(TestCase):
         from .models import Contact, Feedback, Response, workers
         for model in (users, workers, ServiceCatogarys, ServiceRequests, Response, Feedback, Contact, City):
             self.assertIn(model, admin.site._registry)
+
+
+class MyBookingsHistoryTests(TestCase):
+    def make_user(self, email):
+        auth = User.objects.create_user(username=email, email=email, password="Str0ng!Passw0rd")
+        profile = users.objects.create(admin=auth, is_verified=True)
+        return auth, profile
+
+    def setUp(self):
+        country = Country.objects.create(name="India")
+        state = State.objects.create(country=country, name="Maharashtra")
+        self.city = City.objects.create(state=state, name="Bhiwandi")
+        self.service = ServiceCatogarys.objects.create(
+            Name="AC Repair", Description="Cooling", price=599
+        )
+
+    def make_booking(self, profile, **kwargs):
+        defaults = dict(
+            user=profile, Problem_Description="AC is not cooling",
+            service=self.service, Address="Test street", city=self.city,
+            pin="421302", House_No="12", landmark="", contact="9999999999",
+        )
+        defaults.update(kwargs)
+        return ServiceRequests.objects.create(**defaults)
+
+    def test_booking_appears_in_history_immediately_as_pending(self):
+        auth, profile = self.make_user("history@example.com")
+        self.client.force_login(auth)
+        post = self.client.post(
+            reverse("bookservice", args=[self.service.id]),
+            {
+                "Problem_Description": "AC is not cooling", "House_No": "12",
+                "Address": "Test street", "contact": "9999999999",
+                "service": str(self.service.id), "city": str(self.city.id),
+                "Pincode": "421302", "landmark": "",
+            },
+        )
+        self.assertRedirects(post, reverse("Viewappointment_history"))
+        history = self.client.get(reverse("Viewappointment_history"))
+        self.assertEqual(history.status_code, 200)
+        self.assertContains(history, "My bookings")
+        self.assertContains(history, "AC Repair")
+        self.assertContains(history, "₹599")
+        self.assertContains(history, "Pending")
+        self.assertContains(history, "AC is not cooling")
+        self.assertContains(history, "Bhiwandi")
+        self.assertContains(history, "Cancel booking")
+        self.assertNotContains(history, "No bookings yet")
+        self.assertNotContains(history, "No service updates yet")
+
+    def test_empty_state_only_when_no_bookings(self):
+        auth, _ = self.make_user("empty@example.com")
+        self.client.force_login(auth)
+        history = self.client.get(reverse("Viewappointment_history"))
+        self.assertContains(history, "No bookings yet")
+        self.assertContains(history, "Browse services")
+
+    def test_other_users_bookings_do_not_show(self):
+        owner, owner_profile = self.make_user("owner2@example.com")
+        other, _ = self.make_user("other2@example.com")
+        self.make_booking(owner_profile, Problem_Description="Owner secret problem")
+        self.client.force_login(other)
+        history = self.client.get(reverse("Viewappointment_history"))
+        self.assertNotContains(history, "Owner secret problem")
+        self.assertContains(history, "No bookings yet")
+
+    def test_cancelled_and_completed_statuses_display(self):
+        auth, profile = self.make_user("status@example.com")
+        self.make_booking(profile, status="cancelled",
+                          Problem_Description="Cancelled job")
+        worker_auth = User.objects.create_user(
+            username="worker@example.com", email="worker@example.com",
+            password="Str0ng!Passw0rd", first_name="Ravi",
+        )
+        worker = workers.objects.create(
+            admin=worker_auth, contact_number="9999999999", address="Addr",
+            city="Bhiwandi", gender="Male", designation="Technician",
+            acc_activation=True,
+        )
+        done = self.make_booking(profile, status="assigned", worker=worker,
+                                 Problem_Description="Finished job")
+        Response.objects.create(requests=done, assigned_worker=worker, status=True)
+        self.client.force_login(auth)
+        history = self.client.get(reverse("Viewappointment_history"))
+        self.assertContains(history, "Cancelled")
+        self.assertContains(history, "Completed")
+        self.assertContains(history, "Ravi")
+        self.assertNotContains(history, "Cancel booking")
