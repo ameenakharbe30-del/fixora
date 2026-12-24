@@ -231,3 +231,46 @@ class StarterServicesAndHomepageTests(TestCase):
             self.assertContains(services, f"₹{price}")
         self.assertContains(services, 'data-search="washing machine repair')
         self.assertNotContains(services, "No feedback yet")
+        for photo_id in [
+            "6196693",
+            "6419128",
+            "5463584",
+            "5691518",
+            "37492292",
+            "6790066",
+            "7218011",
+            "32588545",
+            "34734504",
+        ]:
+            self.assertContains(
+                services, f"https://images.pexels.com/photos/{photo_id}/"
+            )
+        self.assertContains(services, 'loading="lazy"')
+        self.assertContains(services, 'referrerpolicy="no-referrer"')
+
+    def test_uploaded_service_image_wins_and_unknown_service_uses_icon(self):
+        ServiceCatogarys.objects.create(
+            Name="Plumbing",
+            Description="Uploaded image should win",
+            price=299,
+            img="catogry_imgs/custom-plumbing.jpg",
+        )
+        ServiceCatogarys.objects.create(
+            Name="Mystery Help", Description="Unknown category", price=199
+        )
+        user = User.objects.create_user(
+            username="photos@example.com",
+            email="photos@example.com",
+            password="<redacted>",
+        )
+        self.client.force_login(user)
+
+        services = self.client.get(reverse("services"))
+
+        self.assertEqual(services.status_code, 200)
+        self.assertContains(services, "/media/catogry_imgs/custom-plumbing.jpg")
+        self.assertNotContains(
+            services, "https://images.pexels.com/photos/6419128/"
+        )
+        self.assertContains(services, "Mystery Help")
+        self.assertContains(services, "fa fa-tools")

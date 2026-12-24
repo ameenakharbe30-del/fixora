@@ -60,7 +60,7 @@
         {% for service in services %}
           <article class="fx-service-card fx-service-item" data-search="{{ service.Name|lower }} {{ service.Description|lower }}">
             <div class="fx-service-media">
-              {% if service.img %}<img src="{{ service.img.url }}" alt="{{ service.Name }}">{% elif "clean" in service.Name|lower %}<i class="fa fa-broom" aria-hidden="true"></i>{% elif "plumb" in service.Name|lower %}<i class="fa fa-wrench" aria-hidden="true"></i>{% elif "ac " in service.Name|lower %}<i class="fa fa-snowflake" aria-hidden="true"></i>{% elif "door" in service.Name|lower %}<i class="fa fa-door-open" aria-hidden="true"></i>{% elif "tv" in service.Name|lower %}<i class="fa fa-tv" aria-hidden="true"></i>{% elif "carpentry" in service.Name|lower %}<i class="fa fa-hammer" aria-hidden="true"></i>{% elif "paint" in service.Name|lower %}<i class="fa fa-paint-roller" aria-hidden="true"></i>{% elif "washing" in service.Name|lower %}<i class="fa fa-tshirt" aria-hidden="true"></i>{% elif "appliance" in service.Name|lower %}<i class="fa fa-plug" aria-hidden="true"></i>{% else %}<i class="fa fa-tools" aria-hidden="true"></i>{% endif %}
+              {% include "userpages/_service_media.html" with service=service %}
             </div>
             <div class="fx-service-body">
               <h3>{{ service.Name }}</h3>

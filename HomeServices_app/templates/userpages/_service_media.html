@@ -1,0 +1,25 @@
+{% with service_name=service.Name|lower %}
+  {% if service.img %}
+    <img src="{{ service.img.url }}" alt="{{ service.Name }}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><i class="fa fa-tools" aria-hidden="true" style="display:none"></i>
+  {% elif "washing" in service_name %}
+    <img src="https://images.pexels.com/photos/34734504/pexels-photo-34734504.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900&amp;h=600&amp;fit=crop" alt="{{ service.Name }}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><i class="fa fa-tools" aria-hidden="true" style="display:none"></i>
+  {% elif "appliance" in service_name %}
+    <img src="https://images.pexels.com/photos/32588545/pexels-photo-32588545/free-photo-of-technician-repairing-appliance-in-workshop.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900&amp;h=600&amp;fit=crop" alt="{{ service.Name }}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><i class="fa fa-tools" aria-hidden="true" style="display:none"></i>
+  {% elif "clean" in service_name %}
+    <img src="https://images.pexels.com/photos/6196693/pexels-photo-6196693.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900&amp;h=600&amp;fit=crop" alt="{{ service.Name }}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><i class="fa fa-tools" aria-hidden="true" style="display:none"></i>
+  {% elif "plumb" in service_name %}
+    <img src="https://images.pexels.com/photos/6419128/pexels-photo-6419128.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900&amp;h=600&amp;fit=crop" alt="{{ service.Name }}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><i class="fa fa-tools" aria-hidden="true" style="display:none"></i>
+  {% elif "ac repair" in service_name or service_name == "ac" %}
+    <img src="https://images.pexels.com/photos/5463584/pexels-photo-5463584.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900&amp;h=600&amp;fit=crop" alt="{{ service.Name }}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><i class="fa fa-tools" aria-hidden="true" style="display:none"></i>
+  {% elif "door" in service_name %}
+    <img src="https://images.pexels.com/photos/5691518/pexels-photo-5691518.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900&amp;h=600&amp;fit=crop" alt="{{ service.Name }}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><i class="fa fa-tools" aria-hidden="true" style="display:none"></i>
+  {% elif "tv" in service_name or "television" in service_name %}
+    <img src="https://images.pexels.com/photos/37492292/pexels-photo-37492292/free-photo-of-tehnician-reparare-placa-de-circuit-de-televiziune-in-interior.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900&amp;h=600&amp;fit=crop" alt="{{ service.Name }}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><i class="fa fa-tools" aria-hidden="true" style="display:none"></i>
+  {% elif "carpentry" in service_name or "carpenter" in service_name %}
+    <img src="https://images.pexels.com/photos/6790066/pexels-photo-6790066.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900&amp;h=600&amp;fit=crop" alt="{{ service.Name }}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><i class="fa fa-tools" aria-hidden="true" style="display:none"></i>
+  {% elif "paint" in service_name %}
+    <img src="https://images.pexels.com/photos/7218011/pexels-photo-7218011.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900&amp;h=600&amp;fit=crop" alt="{{ service.Name }}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><i class="fa fa-tools" aria-hidden="true" style="display:none"></i>
+  {% else %}
+    <i class="fa fa-tools" aria-hidden="true"></i>
+  {% endif %}
+{% endwith %}
