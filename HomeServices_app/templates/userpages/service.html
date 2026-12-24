@@ -1,113 +1,173 @@
 {% extends "userpages/user_header_footer.html" %}
+{% block title %}Home Services - Fixora{% endblock %}
+{% block extra_head %}
+<style>
+.fx-page-hero{position:relative;overflow:hidden;color:#fff;background:radial-gradient(circle at 88% 0,rgba(245,158,11,.30),transparent 32%),linear-gradient(145deg,#062f2c,#083f3a 52%,#0f766e)}
+.fx-page-hero:after{content:"";position:absolute;right:-130px;bottom:-190px;width:380px;height:380px;border-radius:50%;background:rgba(255,255,255,.07)}
+.fx-page-hero-inner{position:relative;z-index:1;padding:68px 16px 76px}
+.fx-breadcrumb{display:flex;flex-wrap:wrap;gap:9px;align-items:center;color:#bcd8d2;font-weight:700;margin-bottom:22px}.fx-breadcrumb a{color:#fff;text-decoration:none}.fx-breadcrumb a:hover{text-decoration:underline}
+.fx-page-hero h1{font-size:clamp(42px,6vw,64px);line-height:1.05;letter-spacing:-1.2px;font-weight:900;margin:0 0 16px}.fx-page-hero h1 span{color:#fbbf24}
+.fx-page-hero p{font-size:19px;line-height:1.65;color:#d7ece8;max-width:680px;margin:0}
+.fx-search-card{background:#fff;border:1px solid var(--fx-line);border-radius:22px;box-shadow:var(--fx-shadow);padding:22px;margin-top:-38px;position:relative;z-index:2}
+.fx-search-row{display:flex;gap:12px;align-items:center}.fx-search-box{position:relative;flex:1}.fx-search-box i{position:absolute;left:17px;top:50%;transform:translateY(-50%);color:var(--fx-brand)}
+.fx-search-box input{width:100%;border:1.5px solid var(--fx-line);border-radius:14px;padding:15px 46px 15px 48px;font:inherit;font-size:16px;color:var(--fx-ink);background:#fff}.fx-search-box input:focus{outline:none;border-color:var(--fx-brand);box-shadow:0 0 0 4px rgba(15,118,110,.14)}
+.fx-clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:var(--fx-soft);color:var(--fx-dark);width:34px;height:34px;border-radius:50%;font-weight:900;display:none;place-items:center}
+.fx-result-count{color:var(--fx-muted);font-weight:700;margin:15px 2px 0}
+.fx-service-item[hidden]{display:none!important}
+.fx-no-results{display:none;margin-top:24px}.fx-no-results.show{display:block}
+.fx-help-strip{background:#fff;border:1px solid var(--fx-line);border-radius:22px;padding:30px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.fx-help-strip h2{font-size:26px;font-weight:900;margin:0 0 8px}.fx-help-strip p{color:var(--fx-muted);line-height:1.65;margin:0}
+@media(max-width:680px){.fx-page-hero-inner{padding:48px 16px 66px}.fx-search-card{padding:16px}.fx-search-row{flex-direction:column;align-items:stretch}.fx-search-row .fx-btn{width:100%}.fx-help-strip{flex-direction:column;align-items:flex-start;padding:24px}.fx-help-strip .fx-btn{width:100%}}
+</style>
+{% endblock %}
 {% block content %}
-{% load static %}
+<section class="fx-page-hero">
+  <div class="fx-wrap fx-page-hero-inner">
+    <nav class="fx-breadcrumb" aria-label="Breadcrumb">
+      <a href="{% url 'index' %}">Home</a><span aria-hidden="true">›</span><span aria-current="page">Services</span>
+    </nav>
+    <h1>Home services,<br><span>made simple.</span></h1>
+    <p>Search for cleaning, plumbing, electrical work and more. Check the price, choose a service, and send your booking request.</p>
+  </div>
+</section>
 
-
-
-<!-- Page Header -->
-<div class="container-fluid service-page-header py-5 mb-5">
-    <div class="container py-5">
-        <h1 class="display-3 text-white mb-3 animated slideInDown">Service</h1>
-        <nav aria-label="breadcrumb animated slideInDown">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a class="text-white" href="{% url 'index' %}">Home</a></li>
-                <!-- <li class="breadcrumb-item"><a class="text-white" href="#">Pages</a></li> -->
-                <li class="breadcrumb-item text-white active" aria-current="page">Service</li>
-            </ol>
-        </nav>
-    </div>
+<div class="fx-wrap">
+  <div class="fx-search-card">
+    <form class="fx-search-row" role="search" id="fxServiceSearchForm">
+      <div class="fx-search-box">
+        <i class="fa fa-search" aria-hidden="true"></i>
+        <label class="sr-only" for="fxServiceSearch">Search services</label>
+        <input id="fxServiceSearch" type="search" placeholder="Search cleaning, plumbing, AC repair..." autocomplete="off">
+        <button class="fx-clear" id="fxClearSearch" type="button" aria-label="Clear search">×</button>
+      </div>
+      <a class="fx-btn fx-btn-outline" href="{% url 'Viewappointment_history' %}"><i class="fa fa-calendar-check" aria-hidden="true"></i> My bookings</a>
+    </form>
+    <p class="fx-result-count" id="fxResultCount" aria-live="polite"></p>
+  </div>
 </div>
-<!-- Page Header End -->
 
-
-
-
-<!-- Service Start -->
-<div class="container-xxl py-5">
-    <div class="container">
-        <div class="section-title text-center">
-            <h1 class="display-5 mb-5">Home Services</h1>
-        </div>
-        <div class="row g-4">
-            {% for service in services %}
-            <div class="col-md-6 col-lg-4 wow fadeInUp" data-wow-delay="0.{{ forloop.counter0 }}s">
-                <div class="service-item">
-                    <div class="overflow-hidden">
-                        <img class="img-fluid" src="{{ service.img.url }}" alt="{{ service.Name }}" style="width: 100%; height: 100%;">
-                       
-                    </div>
-
-                    
-                    <div class="p-4 text-center border border-5 border-light border-top-0">
-                        <h4 class="mb-3">{{ service.Name }}</h4>
-                        <p>{{ service.Description|truncatewords_html:20 }}</p>
-
-
-
-
- <h5 style="color:#28a745; font-weight:bold;">
-        ₹ {{ service.price }}
-    </h5>
-
-                        <a class="fw-medium" href="{% url 'bookservice' id=service.id %}">Book Now<i class="fa fa-arrow-right ms-2"></i></a>
-                    </div>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
+<section class="fx-section" aria-labelledby="services-heading">
+  <div class="fx-wrap">
+    <div class="fx-section-head">
+      <span class="fx-eyebrow">Available services</span>
+      <h2 id="services-heading">Choose the help you need</h2>
+      <p>Every card shows the listed price before you book.</p>
     </div>
-</div>
-    <!-- Service End -->
 
-
-    <!-- Quote Start -->
-
-    <!-- Quote End -->
-
-
-    <!-- Testimonial Start -->
-  
-    <div class="container-xxl py-5 wow fadeInUp" data-wow-delay="0.1s">
-        <div class="container">
-            <div class="section-title text-center">
-                <h1 class="display-5 mb-5">Feedbacks</h1>
+    {% if services %}
+      <div class="fx-card-grid" id="fxServiceGrid">
+        {% for service in services %}
+          <article class="fx-service-card fx-service-item" data-search="{{ service.Name|lower }} {{ service.Description|lower }}">
+            <div class="fx-service-media">
+              {% if service.img %}<img src="{{ service.img.url }}" alt="{{ service.Name }}">{% else %}<i class="fa fa-tools" aria-hidden="true"></i>{% endif %}
             </div>
-            <div class="owl-carousel testimonial-carousel">
-                {% for feedback in feedbacks %}
-                <div class="testimonial-item text-center">
-                    <!-- Check if the user has a profile picture -->
-                    {% if feedback.Employ.profile_pic %}
-<img class="img-fluid bg-light p-2 mx-auto mb-3" src="{{ feedback.Employ.profile_pic.url }}" style="width: 90px; height: 90px;">
-{% else %}
-<img class="img-fluid bg-light p-2 mx-auto mb-3" src="{% static 'user_assets/img/default_user_icon.jpg' %}" style="width: 90px; height: 90px;">
-
-{% endif %}
-                    <div class="testimonial-text text-center p-4">
-                        <p>{{ feedback.Description }}</p>
-                        <!-- <h5 class="mb-1">{{ feedback.user.username }}</h5> -->
- <div class="mb-2">
-        {% for i in "12345" %}
-            {% if forloop.counter <= feedback.Rating %}
-                <i class="fa fa-star text-warning"></i>
-            {% else %}
-                <i class="fa fa-star text-secondary"></i>
-            {% endif %}
+            <div class="fx-service-body">
+              <h3>{{ service.Name }}</h3>
+              <p>{{ service.Description|truncatewords:28 }}</p>
+              <div class="fx-service-foot">
+                <div class="fx-price"><small>Starting at</small>{% if service.price %}₹{{ service.price }}{% else %}Ask for price{% endif %}</div>
+                <a class="fx-btn fx-btn-brand fx-book" href="{% url 'bookservice' id=service.id %}">Book now</a>
+              </div>
+            </div>
+          </article>
         {% endfor %}
+      </div>
+      <div class="fx-empty fx-no-results" id="fxNoResults">
+        <div class="fx-empty-icon"><i class="fa fa-search" aria-hidden="true"></i></div>
+        <h3>No matching services</h3>
+        <p>Try a shorter search, or clear it to see every available service.</p>
+        <p class="mt-4"><button class="fx-btn fx-btn-brand" type="button" id="fxClearSearchEmpty">Clear search</button></p>
+      </div>
+    {% else %}
+      <div class="fx-empty">
+        <div class="fx-empty-icon"><i class="fa fa-tools" aria-hidden="true"></i></div>
+        <h3>Services are being added</h3>
+        <p>Our service list is being prepared. Please check back soon, or contact Fixora if you need help right away.</p>
+        <p class="mt-4"><a class="fx-btn fx-btn-brand" href="{% url 'contact' %}">Contact Fixora</a></p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="fx-section fx-section-soft" aria-labelledby="feedback-heading">
+  <div class="fx-wrap">
+    <div class="fx-section-head">
+      <span class="fx-eyebrow">Customer feedback</span>
+      <h2 id="feedback-heading">What customers say</h2>
+      <p>Real feedback shared by Fixora customers after their service.</p>
     </div>
-
-
-
-                        <h5 class="mb-1">{{ feedback.User.username }}</h5>
-                        <span class="fst-italic">
-            {{ feedback.Employ.admin.first_name }} {{ feedback.Employ.admin.last_name }}
-                                    </span>
-                        
-                    </div>
-                </div>
-                {% endfor %}
+    {% if feedbacks %}
+      <div class="fx-feedback-grid">
+        {% for feedback in feedbacks|slice:":6" %}
+          <article class="fx-feedback-card">
+            <div class="fx-stars" role="img" aria-label="Rated {{ feedback.Rating }} out of 5">{% for i in "12345" %}<span{% if forloop.counter <= feedback.Rating %} class="on"{% endif %}>★</span>{% endfor %}</div>
+            <blockquote>“{{ feedback.Description }}”</blockquote>
+            <div class="fx-feedback-person">
+              {% if feedback.Employ and feedback.Employ.profile_pic %}<img src="{{ feedback.Employ.profile_pic.url }}" alt="">{% else %}<span class="fx-feedback-initial" aria-hidden="true">{{ feedback.User.first_name|default:feedback.User.username|slice:":1" }}</span>{% endif %}
+              <div>
+                <strong>{% firstof feedback.User.first_name feedback.User.username %}</strong>
+                {% if feedback.Employ %}<span>Service by {% firstof feedback.Employ.admin.first_name feedback.Employ.admin.username %}{% if feedback.Employ.admin.last_name %} {{ feedback.Employ.admin.last_name }}{% endif %}</span>{% endif %}
+              </div>
             </div>
-        </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="fx-empty">
+        <div class="fx-empty-icon"><i class="fa fa-star" aria-hidden="true"></i></div>
+        <h3>No feedback yet</h3>
+        <p>Customer feedback will appear here after completed Fixora services.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="fx-section">
+  <div class="fx-wrap">
+    <div class="fx-help-strip">
+      <div><h2>Can’t find what you need?</h2><p>Tell Fixora about the job and we’ll help you find the right service.</p></div>
+      <a class="fx-btn fx-btn-brand" href="{% url 'contact' %}">Contact Fixora <i class="fa fa-arrow-right" aria-hidden="true"></i></a>
     </div>
-    <!-- Testimonial End -->
-        
-    {% endblock %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var input = document.getElementById("fxServiceSearch");
+  var form = document.getElementById("fxServiceSearchForm");
+  var clear = document.getElementById("fxClearSearch");
+  var clearEmpty = document.getElementById("fxClearSearchEmpty");
+  var count = document.getElementById("fxResultCount");
+  var noResults = document.getElementById("fxNoResults");
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".fx-service-item"));
+  if (!input || !count) return;
+  function applySearch() {
+    var query = input.value.trim().toLowerCase();
+    var visible = 0;
+    cards.forEach(function (card) {
+      var matches = !query || (card.getAttribute("data-search") || "").indexOf(query) !== -1;
+      card.hidden = !matches;
+      if (matches) visible += 1;
+    });
+    clear.style.display = query ? "grid" : "none";
+    if (!cards.length) {
+      count.textContent = "No services are available yet.";
+    } else if (query) {
+      count.textContent = visible + (visible === 1 ? " service" : " services") + " found for “" + input.value.trim() + "”.";
+    } else {
+      count.textContent = "Showing all " + cards.length + (cards.length === 1 ? " service." : " services.");
+    }
+    if (noResults) noResults.classList.toggle("show", cards.length > 0 && visible === 0);
+  }
+  function clearSearch() { input.value = ""; applySearch(); input.focus(); }
+  input.addEventListener("input", applySearch);
+  clear.addEventListener("click", clearSearch);
+  if (clearEmpty) clearEmpty.addEventListener("click", clearSearch);
+  if (form) form.addEventListener("submit", function (event) { event.preventDefault(); applySearch(); });
+  var initial = new URLSearchParams(window.location.search).get("q");
+  if (initial) input.value = initial;
+  applySearch();
+})();
+</script>
+{% endblock %}

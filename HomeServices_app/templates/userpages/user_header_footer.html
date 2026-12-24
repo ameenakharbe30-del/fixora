@@ -1,199 +1,123 @@
-{% load static %}
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-   <title>Fixora - Smart Home Service Platform</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <meta content="" name="keywords">
-    <meta content="" name="description">
-
-    <!-- Favicon -->
-    <link href="{% static 'user_assets/img/favicon.ico ' %}" rel="icon">
-
-    <!-- Google Web Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500&family=Roboto:wght@500;700;900&display=swap" rel="stylesheet"> 
-
-    <!-- Icon Font Stylesheet -->
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.10.0/css/all.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.4.1/font/bootstrap-icons.css" rel="stylesheet">
-
-    <!-- Libraries Stylesheet -->
-    <link href="{% static 'user_assets/lib/animate/animate.min.css' %}" rel="stylesheet">
-    <link href="{% static 'user_assets/lib/owlcarousel/assets/owl.carousel.min.css' %}" rel="stylesheet">
-    <link href="{% static 'user_assets/lib/lightbox/css/lightbox.min.css' %}" rel="stylesheet">
-
-    <!-- Customized Bootstrap Stylesheet -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <!-- Template Stylesheet -->
-    <link href="{% static 'user_assets/css/style.css' %}" rel="stylesheet">
+<meta charset="utf-8">
+<title>{% block title %}Fixora - Smart Home Service Platform{% endblock %}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Book trusted home services, repairs and maintenance with Fixora.">
+<link href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f59e0b'/%3E%3Ctext x='32' y='43' font-size='34' font-family='Arial' font-weight='700' text-anchor='middle' fill='%23083f3a'%3EF%3C/text%3E%3C/svg%3E" rel="icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600&family=Roboto:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.10.0/css/all.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.4.1/font/bootstrap-icons.css" rel="stylesheet">
+<link href="/static/user_assets/lib/animate/animate.min.css" rel="stylesheet">
+<link href="/static/user_assets/lib/owlcarousel/assets/owl.carousel.min.css" rel="stylesheet">
+<link href="/static/user_assets/lib/lightbox/css/lightbox.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="/static/user_assets/css/style.css" rel="stylesheet">
+<style>
+:root{--fx-brand:#0f766e;--fx-dark:#083f3a;--fx-mid:#0b4f4a;--fx-soft:#e6f4f1;--fx-accent:#f59e0b;--fx-ink:#14201e;--fx-muted:#5b6b68;--fx-line:#d9e2df;--fx-bg:#f7faf9;--fx-shadow:0 18px 45px rgba(8,63,58,.10)}
+html{scroll-behavior:smooth}body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--fx-ink);background:var(--fx-bg);overflow-x:hidden}
+a{color:var(--fx-brand)}a:hover{color:var(--fx-mid)}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid rgba(245,158,11,.65);outline-offset:2px}
+.text-primary{color:var(--fx-brand)!important}.bg-primary{background:var(--fx-brand)!important}
+.btn-primary{background:var(--fx-brand);border-color:var(--fx-brand);color:#fff;font-weight:700;border-radius:12px}.btn-primary:hover,.btn-primary:focus{background:var(--fx-mid);border-color:var(--fx-mid);color:#fff}
+#spinner .spinner-grow{color:var(--fx-brand)!important}
+.fx-topbar{background:var(--fx-dark);color:#d7ece8;font-size:13px}.fx-topbar .container{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;padding-top:8px;padding-bottom:8px}.fx-topbar i{color:var(--fx-accent);margin-right:7px}.fx-topbar a{color:#fff;text-decoration:none;font-weight:600}
+.fx-navbar{background:rgba(255,255,255,.97);box-shadow:0 8px 30px rgba(8,63,58,.08);padding:10px 0;z-index:1030}
+.fx-brand{display:flex;align-items:center;gap:11px;color:var(--fx-dark)!important;font-size:27px;font-weight:900;letter-spacing:-.4px;text-decoration:none}
+.fx-logo-mark{width:42px;height:42px;border-radius:12px;background:var(--fx-accent);display:grid;place-items:center;flex:none}.fx-logo-mark svg{width:23px;height:23px;stroke:var(--fx-dark)}
+.fx-navbar .navbar-nav{gap:4px}.fx-navbar .nav-link{color:#34443f!important;font-weight:700;border-radius:999px;padding:9px 15px!important}.fx-navbar .nav-link:hover{background:var(--fx-soft);color:var(--fx-dark)!important}.fx-navbar .nav-link.active{background:var(--fx-brand);color:#fff!important}
+.fx-account-btn{display:flex;align-items:center;gap:9px;border:1.5px solid var(--fx-line);background:#fff;color:var(--fx-ink);border-radius:999px;padding:6px 14px 6px 7px;font-weight:800;max-width:230px}.fx-account-btn:hover,.fx-account-btn:focus{border-color:var(--fx-brand);background:var(--fx-soft);color:var(--fx-dark)}
+.fx-avatar{width:34px;height:34px;border-radius:50%;background:var(--fx-brand);color:#fff;display:grid;place-items:center;font-weight:900;flex:none;text-transform:uppercase}.fx-account-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-navbar .dropdown-menu{border:1px solid var(--fx-line);border-radius:14px;box-shadow:var(--fx-shadow);padding:8px;min-width:210px}.fx-navbar .dropdown-item{border-radius:9px;font-weight:600;padding:9px 12px}.fx-navbar .dropdown-item:hover{background:var(--fx-soft);color:var(--fx-dark)}
+.fx-messages{max-width:1180px;margin:18px auto 0;padding:0 16px}.fx-message{border:1px solid #abefc6;border-radius:13px;padding:13px 16px;margin-bottom:10px;font-weight:600;background:#ecfdf3;color:#067647}.fx-message.error,.fx-message.danger{background:#fef3f2;color:#b42318;border-color:#fecdca}.fx-message.warning{background:#fffaeb;color:#b54708;border-color:#fedf89}.fx-message.info{background:var(--fx-soft);color:var(--fx-mid);border-color:#bfe3db}
+.fx-wrap{max-width:1180px;margin:0 auto;padding-left:16px;padding-right:16px}.fx-section{padding:72px 0}.fx-section-soft{background:#eef6f3}
+.fx-eyebrow{display:inline-flex;color:var(--fx-brand);background:var(--fx-soft);border:1px solid #c8e4dd;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.fx-section-head{max-width:720px;margin:0 auto 38px;text-align:center}.fx-section-head.left{margin-left:0;text-align:left}.fx-section-head h2{font-size:clamp(30px,4vw,44px);line-height:1.12;font-weight:900;letter-spacing:-.7px;margin:16px 0 12px}.fx-section-head p{color:var(--fx-muted);font-size:17px;line-height:1.65;margin:0}
+.fx-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:13px;padding:14px 22px;font-weight:900;text-decoration:none;border:1.5px solid transparent;transition:transform .15s,background .15s}.fx-btn:hover{transform:translateY(-1px)}
+.fx-btn-accent{background:var(--fx-accent);color:#3a2700!important}.fx-btn-accent:hover{background:#fbbf24;color:#3a2700!important}.fx-btn-brand{background:var(--fx-brand);color:#fff!important}.fx-btn-brand:hover{background:var(--fx-mid);color:#fff!important}
+.fx-btn-outline{background:#fff;color:var(--fx-dark)!important;border-color:var(--fx-line)}.fx-btn-outline:hover{border-color:var(--fx-brand);background:var(--fx-soft)}
+.fx-btn-light-outline{background:rgba(255,255,255,.08);color:#fff!important;border-color:rgba(255,255,255,.45)}.fx-btn-light-outline:hover{background:rgba(255,255,255,.16);color:#fff!important}
+.fx-card-grid,.fx-feedback-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.fx-service-card{background:#fff;border:1px solid var(--fx-line);border-radius:22px;overflow:hidden;box-shadow:0 10px 30px rgba(8,63,58,.06);display:flex;flex-direction:column;height:100%;transition:transform .18s,box-shadow .18s}.fx-service-card:hover{transform:translateY(-4px);box-shadow:var(--fx-shadow)}
+.fx-service-media{height:205px;background:linear-gradient(145deg,var(--fx-dark),var(--fx-brand) 62%,#14957f);display:grid;place-items:center;color:rgba(255,255,255,.92);overflow:hidden}.fx-service-media img{width:100%;height:100%;object-fit:cover;display:block}.fx-service-media i{font-size:54px}
+.fx-service-body{padding:24px;display:flex;flex-direction:column;flex:1}.fx-service-body h3{font-size:22px;font-weight:900;margin:0 0 10px}.fx-service-body p{color:var(--fx-muted);line-height:1.65;margin:0 0 20px;flex:1}
+.fx-service-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid #edf2f0;padding-top:18px}.fx-price{font-size:21px;font-weight:900;color:var(--fx-dark);white-space:nowrap}.fx-price small{display:block;font-size:12px;color:var(--fx-muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em}.fx-book{white-space:nowrap;padding:11px 17px}
+.fx-empty{background:#fff;border:1.5px dashed #b9d2cc;border-radius:22px;padding:42px 24px;text-align:center;color:var(--fx-muted)}.fx-empty-icon{width:64px;height:64px;border-radius:18px;background:var(--fx-soft);color:var(--fx-brand);display:grid;place-items:center;margin:0 auto 16px;font-size:27px}.fx-empty h3{color:var(--fx-ink);font-weight:900;margin:0 0 8px}.fx-empty p{max-width:520px;margin:0 auto;line-height:1.65}
+.fx-feedback-card{background:#fff;border:1px solid var(--fx-line);border-radius:22px;padding:26px;box-shadow:0 10px 30px rgba(8,63,58,.05);height:100%}.fx-stars{color:#d6dfdb;letter-spacing:3px;font-size:18px;margin-bottom:15px}.fx-stars .on{color:var(--fx-accent)}
+.fx-feedback-card blockquote{color:#34443f;line-height:1.7;margin:0 0 22px}.fx-feedback-person{display:flex;align-items:center;gap:12px}.fx-feedback-person img{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none}
+.fx-feedback-initial{width:48px;height:48px;border-radius:50%;background:var(--fx-soft);color:var(--fx-dark);display:grid;place-items:center;font-weight:900;flex:none;text-transform:uppercase}.fx-feedback-person strong{display:block}.fx-feedback-person span{color:var(--fx-muted);font-size:14px}
+.fx-footer{background:linear-gradient(160deg,#062f2c,var(--fx-dark) 55%,#0b554e);color:#cfe5e0}.fx-footer-main{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.2fr;gap:38px;padding:64px 0 44px}
+.fx-footer .fx-brand{color:#fff!important;margin-bottom:16px}.fx-footer p{line-height:1.7;color:#bcd8d2}.fx-footer h3{color:#fff;font-size:17px;font-weight:900;margin:4px 0 18px}.fx-footer ul{list-style:none;margin:0;padding:0;display:grid;gap:11px}.fx-footer a{color:#d7ece8;text-decoration:none}.fx-footer a:hover{color:#fff;text-decoration:underline}
+.fx-footer-contact li{display:flex;gap:11px;line-height:1.55}.fx-footer-contact i{color:var(--fx-accent);margin-top:4px;width:16px;text-align:center;flex:none}
+.fx-footer-bottom{border-top:1px solid rgba(255,255,255,.14);padding:20px 0;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;font-size:14px;color:#a9c9c2}
+@media(max-width:991.98px){.fx-navbar .navbar-collapse{padding:14px 0 6px}.fx-account-wrap{padding:10px 0 4px}.fx-account-btn{width:100%;max-width:none}.fx-card-grid,.fx-feedback-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fx-footer-main{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.fx-topbar .fx-hours{display:none}.fx-section{padding:52px 0}.fx-card-grid,.fx-feedback-grid,.fx-footer-main{grid-template-columns:1fr}.fx-service-media{height:190px}.fx-footer-main{gap:30px;padding-top:48px}}
+</style>
+{% block extra_head %}{% endblock %}
 </head>
-
-
-
-
 <body>
-    <!-- Spinner Start -->
-    <div id="spinner" class="show bg-white position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
-        <div class="spinner-grow text-primary" style="width: 3rem; height: 3rem;" role="status">
-            <span class="sr-only">Loading.</span>
-        </div>
-    </div>
-    <!-- Spinner End -->
-
-
-    <!-- Topbar Start -->
-    <div class="container-fluid bg-light p-0">
-        <div class="row gx-0 d-none d-lg-flex">
-            <div class="col-lg-7 px-5 text-start">
-                <div class="h-100 d-inline-flex align-items-center py-3 me-4">
-                    <small class="fa fa-map-marker-alt text-primary me-2"></small>
-                    <small>4th Nizampur bhiwandi, India</small>
-                </div>
-                <div class="h-100 d-inline-flex align-items-center py-3">
-                    <small class="far fa-clock text-primary me-2"></small>
-                    <small>Mon - Sat : 09.00 AM - 10.00 PM</small>
-                </div>
-            </div>
-            
-                
-            </div>
-        </div>
-    </div>
-    <!-- Topbar End -->
-
-
-    <!-- Navbar Start -->
-    <nav class="navbar navbar-expand-lg bg-white navbar-light sticky-top p-0">
-
-    <!-- Logo -->
-    <a href="{% url 'index' %}" class="navbar-brand d-flex align-items-center px-4 px-lg-5">
-
-
-
-       <h2 class="m-0">Fixora</h2>
-    </a>
-
-    <!-- Mobile Toggle -->
-    <button class="navbar-toggler me-4" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse">
-        <span class="navbar-toggler-icon"></span>
-    </button>
-
-    <!-- Navbar Content -->
-    <div class="collapse navbar-collapse" id="navbarCollapse">
-
-        <!-- Menu -->
-        <div class="navbar-nav ms-auto p-4 p-lg-0 text-center">
-            <a href="{% url 'index' %}" class="nav-item nav-link active">Home</a>
-            <a href="{% url 'services' %}" class="nav-item nav-link">Service</a>
-            <a href="{% url 'about' %}" class="nav-item nav-link">About</a>
-            
-            <a href="{% url 'feedback_form' %}" class="nav-item nav-link">Feedback</a>
-            <a href="{% url 'contact'%}" class="nav-item nav-link">Contact</a>
-        </div>
-
-        <!-- User Dropdown -->
-        <div class="dropdown text-center pb-3 pb-lg-0">
-            <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                {{ request.user }} <i class="fa fa-user ms-2"></i>
-            </button>
-
-            <ul class="dropdown-menu">
-                <li><a class="dropdown-item" href="{% url 'userprofile' %}">Profile</a></li>
-                <li><a class="dropdown-item" href="{% url 'Viewappointment_history' %}">bookings</a></li>
-                <li><hr class="dropdown-divider"></li>
-                <li><a class="dropdown-item" href="{% url 'logout' %}">Logout</a></li>
-            </ul>
-        </div>
-
-    </div>
-</nav>
-
-
-{% if messages %}
-    {% for message in messages %}
-        <div class="alert alert-success text-center msg-box">
-            {{ message }}
-        </div>
-    {% endfor %}
-{% endif %}
-
-    {% block content %}
-
-    {% endblock %}
-
-    <div class="container-fluid bg-dark text-light footer mt-5 pt-5 wow fadeIn" data-wow-delay="0.1s">
-        <div class="container py-5">
-            <div class="row g-5">
-                <div class="col-lg-3 col-md-6">
-                    <h4 class="text-light mb-4">Address</h4>
-                    <p class="mb-2"><i class="fa fa-map-marker-alt me-3"></i>123 nizampur bhiwandi, India</p>
-                    <p class="mb-2"><i class="fa fa-phone-alt me-3"></i>+91 98765 43210</p>
-
-                    <p class="mb-2"><i class="fa fa-envelope me-3"></i>fixora@gmail.com</p>
-                   
-                </div>
-             
-                <div class="col-lg-3 col-md-6">
-                    <h4 class="text-light mb-4">Quick Links</h4>
-                    <a class="btn btn-link" href="{% url 'about' %}">About Us</a>
-                    <a class="btn btn-link" href="{% url 'contact' %}">Contact Us</a>
-                    <a class="btn btn-link" href="{% url 'services' %}">Our Services</a>
-                    <a class="btn btn-link" href="">Terms & Condition</a>
-                    <a class="btn btn-link" href="">Support</a>
-                </div>
-                
-                   
-                
-                </div>
-            </div>
-        </div>
-        <div class="container">
-            <div class="copyright">
-                <div class="row">
-                    <div class="col-md-6 text-center text-md-start mb-3 mb-md-0">
-                        &copy; <a class="border-bottom" href="#">Fixora</a>, All Right Reserved.
-                    </div>
-                    <div class="col-md-6 text-center text-md-end">
-                  
-                       Developed By Ameena <a class="border-bottom" href=""></a>
-                    </div>
-        </div>
-    </div>
-    <!-- Footer End -->
-
-
-   
-
-
-    <!-- JavaScript Libraries -->
-    <script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="{% static 'user_assets/lib/wow/wow.min.js' %}"></script>
-    <script src="{% static 'user_assets/lib/easing/easing.min.js' %}"></script>
-    <script src="{% static 'user_assets/lib/waypoints/waypoints.min.js' %}"></script>
-    <script src="{% static 'user_assets/lib/counterup/counterup.min.js' %}"></script>
-    <script src="{% static 'user_assets/lib/owlcarousel/owl.carousel.min.js' %}"></script>
-    <script src="{% static 'user_assets/lib/isotope/isotope.pkgd.min.js' %}"></script>
-    <script src="{% static 'user_assets/lib/lightbox/js/lightbox.min.js' %}"></script>
-
-    <!-- Template Javascript -->
-    <script src="{% static 'user_assets/js/main.js' %}"></script>
-
-
-<script>
-    setTimeout(function() {
-        var msgs = document.querySelectorAll(".msg-box");
-        msgs.forEach(function(msg) {
-            msg.style.display = "none";
-        });
-    }, 3000);
-</script>
-
-
+<div id="spinner" class="show bg-white position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center"><div class="spinner-grow" style="width:3rem;height:3rem" role="status"><span class="sr-only">Loading.</span></div></div>
+<div class="fx-topbar"><div class="container">
+<span><i class="fa fa-map-marker-alt" aria-hidden="true"></i>Bhiwandi, India</span>
+<span class="fx-hours"><i class="far fa-clock" aria-hidden="true"></i>Mon - Sat : 09.00 AM - 10.00 PM</span>
+<a href="mailto:fixora355@gmail.com"><i class="fa fa-envelope" aria-hidden="true"></i>fixora355@gmail.com</a>
+</div></div>
+{% with url_name=request.resolver_match.url_name %}
+<nav class="navbar navbar-expand-lg sticky-top fx-navbar" aria-label="Main navigation"><div class="container">
+<a href="{% url 'index' %}" class="navbar-brand fx-brand" aria-label="Fixora home"><span class="fx-logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg></span>Fixora</a>
+<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+<div class="collapse navbar-collapse" id="navbarCollapse">
+<div class="navbar-nav ms-auto">
+<a href="{% url 'index' %}" class="nav-link{% if url_name == 'index' %} active{% endif %}"{% if url_name == 'index' %} aria-current="page"{% endif %}>Home</a>
+<a href="{% url 'services' %}" class="nav-link{% if url_name == 'services' or url_name == 'bookservice' %} active{% endif %}"{% if url_name == 'services' %} aria-current="page"{% endif %}>Services</a>
+<a href="{% url 'about' %}" class="nav-link{% if url_name == 'about' %} active{% endif %}"{% if url_name == 'about' %} aria-current="page"{% endif %}>About</a>
+<a href="{% url 'feedback_form' %}" class="nav-link{% if url_name == 'feedback_form' %} active{% endif %}"{% if url_name == 'feedback_form' %} aria-current="page"{% endif %}>Feedback</a>
+<a href="{% url 'contact' %}" class="nav-link{% if url_name == 'contact' %} active{% endif %}"{% if url_name == 'contact' %} aria-current="page"{% endif %}>Contact</a>
+</div>
+<div class="dropdown fx-account-wrap ms-lg-3">
+{% firstof request.user.first_name request.user.username as account_name %}
+<button class="fx-account-btn dropdown-toggle" type="button" id="fxAccountMenu" data-bs-toggle="dropdown" aria-expanded="false"><span class="fx-avatar" aria-hidden="true">{{ account_name|default:"U"|slice:":1" }}</span><span class="fx-account-name">{{ account_name|truncatechars:20 }}</span></button>
+<ul class="dropdown-menu dropdown-menu-end" aria-labelledby="fxAccountMenu">
+<li><a class="dropdown-item" href="{% url 'userprofile' %}"><i class="fa fa-user me-2" aria-hidden="true"></i>Profile</a></li>
+<li><a class="dropdown-item" href="{% url 'Viewappointment_history' %}"><i class="fa fa-calendar-check me-2" aria-hidden="true"></i>My bookings</a></li>
+<li><hr class="dropdown-divider"></li>
+<li><a class="dropdown-item" href="{% url 'logout' %}"><i class="fa fa-sign-out-alt me-2" aria-hidden="true"></i>Logout</a></li>
+</ul></div>
+</div></div></nav>
+{% endwith %}
+{% if messages %}<div class="fx-messages" aria-live="polite">{% for message in messages %}<div class="fx-message msg-box {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+<main>{% block content %}{% endblock %}</main>
+<footer class="fx-footer"><div class="fx-wrap">
+<div class="fx-footer-main">
+<div><a href="{% url 'index' %}" class="fx-brand" aria-label="Fixora home"><span class="fx-logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg></span>Fixora</a>
+<p>Trusted professionals for cleaning, repairs and maintenance — booked easily, right from your doorstep.</p></div>
+<div><h3>Quick links</h3><ul>
+<li><a href="{% url 'index' %}">Home</a></li><li><a href="{% url 'services' %}">Our services</a></li>
+<li><a href="{% url 'about' %}">About us</a></li><li><a href="{% url 'Viewappointment_history' %}">My bookings</a></li></ul></div>
+<div><h3>Popular services</h3><ul>
+<li><a href="{% url 'services' %}?q=Cleaning">Cleaning</a></li><li><a href="{% url 'services' %}?q=Plumbing">Plumbing</a></li>
+<li><a href="{% url 'services' %}?q=Electrical">Electrical</a></li><li><a href="{% url 'services' %}?q=AC%20Repair">AC repair</a></li></ul></div>
+<div><h3>Contact</h3><ul class="fx-footer-contact">
+<li><i class="fa fa-map-marker-alt" aria-hidden="true"></i><span>123 Nizampur, Bhiwandi, India</span></li>
+<li><i class="fa fa-phone-alt" aria-hidden="true"></i><a href="tel:+919876543210">+91 98765 43210</a></li>
+<li><i class="fa fa-envelope" aria-hidden="true"></i><a href="mailto:fixora355@gmail.com">fixora355@gmail.com</a></li>
+<li><i class="far fa-clock" aria-hidden="true"></i><span>Mon - Sat, 9 AM - 10 PM</span></li></ul></div>
+</div>
+<div class="fx-footer-bottom"><span>&copy; {% now "Y" %} Fixora. All rights reserved.</span><span>Developed by Ameena</span></div>
+</div></footer>
+<script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/user_assets/lib/wow/wow.min.js"></script>
+<script src="/static/user_assets/lib/easing/easing.min.js"></script>
+<script src="/static/user_assets/lib/waypoints/waypoints.min.js"></script>
+<script src="/static/user_assets/lib/counterup/counterup.min.js"></script>
+<script src="/static/user_assets/lib/owlcarousel/owl.carousel.min.js"></script>
+<script src="/static/user_assets/lib/isotope/isotope.pkgd.min.js"></script>
+<script src="/static/user_assets/lib/lightbox/js/lightbox.min.js"></script>
+<script src="/static/user_assets/js/main.js"></script>
+<script>window.setTimeout(function(){var s=document.getElementById("spinner");if(s)s.classList.remove("show");document.querySelectorAll(".msg-box").forEach(function(m){m.style.display="none";});},3500);</script>
+{% block scripts %}{% endblock %}
 </body>
 </html>
