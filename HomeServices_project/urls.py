@@ -47,22 +47,22 @@ def pwa_manifest(request):
 
 
 def pwa_icon(request, size):
-    """Serve the app icon as PNG (Chrome install needs 192/512 PNGs).
+    """Serve the Fixora app icon as PNG at 192 or 512 px.
 
-    Drawn at runtime with Pillow so no binary file lives in the repo.
+    The chosen artwork is embedded as base64 JPEG in icon_data.py and
+    resized here, so no binary file needs to live in the repo.
     """
+    import base64
     import io
 
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import Image
+
+    from HomeServices_project.icon_data import ICON_JPEG_BASE64
 
     size = 512 if size >= 512 else 192
-    image = Image.new("RGB", (size, size), "#0f766e")
-    draw = ImageDraw.Draw(image)
-    try:
-        font = ImageFont.load_default(size=int(size * 0.62))
-    except TypeError:  # older Pillow without size argument
-        font = ImageFont.load_default()
-    draw.text((size / 2, size / 2), "F", fill="white", font=font, anchor="mm")
+    image = Image.open(io.BytesIO(base64.b64decode(ICON_JPEG_BASE64)))
+    if image.size != (size, size):
+        image = image.resize((size, size), Image.LANCZOS)
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
     response = HttpResponse(buffer.getvalue(), content_type="image/png")
