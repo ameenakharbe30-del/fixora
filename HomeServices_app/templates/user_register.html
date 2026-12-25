@@ -17,7 +17,7 @@
 
   <div class="field">
     <label for="fullname">Full name</label>
-    <input type="text" id="fullname" name="fullname" autocomplete="name" required>
+    <input type="text" id="fullname" name="fullname" placeholder="e.g. Ameena Khan" autocomplete="name" required>
   </div>
 
   <div class="field">
@@ -43,7 +43,7 @@
       <button type="button" class="toggle-pw" data-toggle-pw="password" aria-label="Show password">Show</button>
     </div>
     <div class="strength" aria-hidden="true"><div class="strength-bar" id="strength-bar"></div></div>
-    <div class="hint" id="strength-hint">Use at least 8 characters with a mix of letters and numbers.</div>
+    <div class="hint" id="strength-hint">Use more than 5 characters — any password you like.</div>
   </div>
 
   <button type="submit" class="btn btn-primary">Create account</button>
@@ -73,7 +73,7 @@
     var widths = ["0%", "20%", "40%", "60%", "80%", "100%"];
     var colors = ["#b42318", "#b42318", "#dc6803", "#f59e0b", "#12b76a", "#067647"];
     var labels = [
-      "Use at least 8 characters with a mix of letters and numbers.",
+      "Use more than 5 characters — any password you like.",
       "Weak — make it longer.",
       "Okay — add numbers or symbols to strengthen it.",
       "Good password.",
