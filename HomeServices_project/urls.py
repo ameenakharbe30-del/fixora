@@ -35,13 +35,39 @@ def pwa_manifest(request):
         "display": "standalone",
         "background_color": "#ffffff",
         "theme_color": "#0f766e",
-        "icons": [{
-            "src": "/static/fixora-icon.svg",
-            "sizes": "any",
-            "type": "image/svg+xml",
-            "purpose": "any",
-        }],
+        "icons": [
+            {"src": "/icon-192.png", "sizes": "192x192",
+             "type": "image/png", "purpose": "any"},
+            {"src": "/icon-512.png", "sizes": "512x512",
+             "type": "image/png", "purpose": "any maskable"},
+            {"src": "/static/fixora-icon.svg", "sizes": "any",
+             "type": "image/svg+xml", "purpose": "any"},
+        ],
     }, content_type="application/manifest+json")
+
+
+def pwa_icon(request, size):
+    """Serve the app icon as PNG (Chrome install needs 192/512 PNGs).
+
+    Drawn at runtime with Pillow so no binary file lives in the repo.
+    """
+    import io
+
+    from PIL import Image, ImageDraw, ImageFont
+
+    size = 512 if size >= 512 else 192
+    image = Image.new("RGB", (size, size), "#0f766e")
+    draw = ImageDraw.Draw(image)
+    try:
+        font = ImageFont.load_default(size=int(size * 0.62))
+    except TypeError:  # older Pillow without size argument
+        font = ImageFont.load_default()
+    draw.text((size / 2, size / 2), "F", fill="white", font=font, anchor="mm")
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    response = HttpResponse(buffer.getvalue(), content_type="image/png")
+    response["Cache-Control"] = "public, max-age=86400"
+    return response
 
 
 def service_worker(request):
@@ -62,6 +88,7 @@ urlpatterns = [
     path('healthz/', healthz, name='healthz'),
     path('manifest.webmanifest', pwa_manifest, name='pwa_manifest'),
     path('sw.js', service_worker, name='service_worker'),
+    path('icon-<int:size>.png', pwa_icon, name='pwa_icon'),
     path('admin/', admin.site.urls),
     path('', include('HomeServices_app.urls')),
 ]
