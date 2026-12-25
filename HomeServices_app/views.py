@@ -40,7 +40,7 @@ from .models import Contact
 
 from django.contrib.auth.decorators import login_required
 
-from django.contrib.auth.views import PasswordChangeView
+from django.contrib.auth.views import PasswordChangeView, PasswordResetView
 
 
 
@@ -136,6 +136,17 @@ def _rate_limited(request, action, limit, window_seconds, identity=""):
 
 def _clear_rate_limit(request, action, identity=""):
     cache.delete(f"ratelimit:{action}:{_client_ip(request)}:{identity.lower()}")
+
+class RateLimitedPasswordResetView(PasswordResetView):
+    """Password reset with a throttle so it cannot be used to bomb inboxes."""
+
+    def post(self, request, *args, **kwargs):
+        email = (request.POST.get("email") or "").strip().lower()
+        if _rate_limited(request, "password_reset", 5, 60 * 60, email):
+            messages.error(request, "Too many password reset requests. Please try again later.")
+            return redirect("password-reset")
+        return super().post(request, *args, **kwargs)
+
 
 # Create your views here.
 class Login(View):
@@ -330,6 +341,8 @@ class Worker_Register(View):
         return render(request, 'workers_registration.html', {'designations': ServiceCatogarys.objects.all()})
 
     def post(self, request):
+        if _rate_limited(request, "worker_register", 5, 60 * 60):
+            return render(request, 'workers_registration.html', {'designations': ServiceCatogarys.objects.all(), 'msg': 'Too many registration attempts. Please try again later.'})
         # One "Full name" field, like customer registration; legacy
         # firstname/lastname posts are still accepted.
         full_name = " ".join((request.POST.get("fullname") or "").split())
@@ -457,6 +470,10 @@ class ResendOTP(View):
         if profile.is_verified:
             messages.info(request, "Your account is already verified. Please log in.")
             return redirect("login")
+
+        if _rate_limited(request, "otp_resend", 5, 60 * 60, str(profile.id)):
+            messages.error(request, "Too many OTP requests. Please try again later.")
+            return redirect("verify_otp", user_id=profile.id)
 
         cooldown = settings.OTP_RESEND_COOLDOWN_SECONDS
         if profile.otp_last_sent_at and cooldown:
@@ -1002,9 +1019,6 @@ class feedback_form(UserRequiredMixin, View):
             response__requests__user=user_obj,
             response__status=True
         ).distinct()
-
-        print("Workers:", worker_list)  
-
         return render(request, 'userpages/feedback_form.html', {
             'workers': worker_list
         })
