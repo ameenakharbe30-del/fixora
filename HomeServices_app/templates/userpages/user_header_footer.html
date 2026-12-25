@@ -34,7 +34,6 @@
 <div class="navbar-nav ms-auto">
 <a href="{% url 'index' %}" class="nav-link{% if url_name == 'index' %} active{% endif %}"{% if url_name == 'index' %} aria-current="page"{% endif %}>Home</a>
 <a href="{% url 'services' %}" class="nav-link{% if url_name == 'services' or url_name == 'bookservice' %} active{% endif %}"{% if url_name == 'services' %} aria-current="page"{% endif %}>Services</a>
-<a href="{% url 'about' %}" class="nav-link{% if url_name == 'about' %} active{% endif %}"{% if url_name == 'about' %} aria-current="page"{% endif %}>About</a>
 <a href="{% url 'feedback_form' %}" class="nav-link{% if url_name == 'feedback_form' %} active{% endif %}"{% if url_name == 'feedback_form' %} aria-current="page"{% endif %}>Feedback</a>
 <a href="{% url 'contact' %}" class="nav-link{% if url_name == 'contact' %} active{% endif %}"{% if url_name == 'contact' %} aria-current="page"{% endif %}>Contact</a>
 </div>
@@ -68,7 +67,7 @@
 <p>Trusted professionals for cleaning, repairs and maintenance — booked easily, right from your doorstep.</p></div>
 <div><h3>Quick links</h3><ul>
 <li><a href="{% url 'index' %}">Home</a></li><li><a href="{% url 'services' %}">Our services</a></li>
-<li><a href="{% url 'about' %}">About us</a></li><li><a href="{% url 'Viewappointment_history' %}">My bookings</a></li></ul></div>
+<li><a href="{% url 'Viewappointment_history' %}">My bookings</a></li></ul></div>
 <div><h3>Popular services</h3><ul>
 <li><a href="{% url 'services' %}?q=Home%20Cleaning">Home Cleaning</a></li><li><a href="{% url 'services' %}?q=Plumbing">Plumbing</a></li>
 <li><a href="{% url 'services' %}?q=Painting">Painting</a></li><li><a href="{% url 'services' %}?q=AC%20Repair">AC Repair</a></li></ul></div>
