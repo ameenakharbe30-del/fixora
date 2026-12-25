@@ -168,7 +168,13 @@ MEDIA_ROOT = os.path.join(BASE_DIR, "media")
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Email / OTP delivery. Credentials come only from the environment.
-# EMAIL_HOST_PASSWORD must be a Gmail App Password, not the account password.
+# Preferred: Brevo HTTPS API (BREVO_API_KEY). Render's free tier blocks
+# outbound SMTP ports, so Gmail SMTP hangs there; the API uses HTTPS.
+# Fallback: Gmail SMTP, where EMAIL_HOST_PASSWORD must be a Gmail App
+# Password, not the account password.
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "")
+# Never let a mail problem hang a page into a 502.
+EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "10"))
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "smtp.gmail.com")
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
 EMAIL_USE_TLS = _env_bool("EMAIL_USE_TLS", default=True)
@@ -187,6 +193,8 @@ SITE_URL = os.environ.get("SITE_URL", "")
 
 if os.environ.get("EMAIL_BACKEND"):
     EMAIL_BACKEND = os.environ["EMAIL_BACKEND"]
+elif BREVO_API_KEY:
+    EMAIL_BACKEND = "HomeServices_app.email_backends.BrevoEmailBackend"
 elif EMAIL_HOST_USER and EMAIL_HOST_PASSWORD:
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 elif DEBUG:

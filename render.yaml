@@ -24,6 +24,10 @@ services:
         value: "True"
       - key: DATABASE_URL
         sync: false
+      # Brevo HTTPS API key: Render free tier blocks SMTP ports, so OTP
+      # email must go over HTTPS. Sender must be verified in Brevo.
+      - key: BREVO_API_KEY
+        sync: false
       - key: EMAIL_HOST
         value: smtp.gmail.com
       - key: EMAIL_PORT
