@@ -132,11 +132,14 @@ else:
         }
     }
 
+# Keep signup friction low (Ameena's call): any password of 6+ characters
+# is accepted -- no similarity/common/numeric rules. Login rate limiting
+# and salted PBKDF2 hashing still protect accounts.
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
-    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
-    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 6},
+    },
 ]
 
 LANGUAGE_CODE = "en-us"
