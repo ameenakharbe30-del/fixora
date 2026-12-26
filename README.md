@@ -1,25 +1,15 @@
-# Fixora: Home Services Booking Web App
+# Fixora
 
-A full-stack home-services web app for booking cleaning, plumbing, AC repair, carpentry, painting, and other household services. Finding reliable help for household work often means making several
-calls and asking around. Fixora brings these services together on one
-platform, so users can explore what they need and book it online.
+A full-stack home-services web app for booking cleaning, plumbing, AC repair, carpentry, painting, and other household services.
 
 **Live demo:** [fixora-e0aj.onrender.com](https://fixora-e0aj.onrender.com/)
 
 ## Screenshots
 
-## Homepage
 ![Homepage](home.png.png)
-
-## Services
 ![Services](services.png.png)
-
-## My Bookings
 ![My bookings](bookings.png.png)
-
-## Worker Dashboard
 ![Worker dashboard](worker-dashboard.png.png)
-
 
 ## Features
 
@@ -37,8 +27,15 @@ platform, so users can explore what they need and book it online.
 - **Backend:** Python, Django
 - **Frontend:** HTML, CSS, JavaScript, Django templates
 - **Database:** Supabase Postgres
-- **Email:** Gmail SMTP
+- **Email:** Brevo transactional email API
 - **Deployment:** Render, Gunicorn, WhiteNoise
+
+## Technical Challenges and Solutions
+
+- **OTP emails failing in production:** Render's free tier blocks outbound SMTP ports, so registration hung and returned 502. Switched email delivery to Brevo's HTTPS API with a custom Django email backend.
+- **Assigning bookings fairly:** Built hybrid auto-assignment — a booking goes to the least-loaded available worker matching the service and city, the worker can accept or reject, rejection passes it to the next worker, and unmatched bookings stay pending for manual admin assignment.
+- **Securing accounts and forms:** OTPs are hashed with expiry, attempt and resend limits; passwords use Django's salted hashing; login, registration, booking and password-reset endpoints are rate limited; uploads are validated by type and size.
+- **Keeping the free-tier app responsive:** Added a health-check endpoint with an external keep-alive ping so the Render service does not sleep between visits, and trimmed unused frontend assets to speed up page loads.
 
 ## Local Setup
 
